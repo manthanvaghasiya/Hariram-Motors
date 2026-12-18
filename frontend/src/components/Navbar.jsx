@@ -80,6 +80,21 @@ export default function Navbar() {
           <div className="hidden lg:flex items-center gap-2 xl:gap-4">
             {navLinks.map((link) => {
               const isActive = pathname === link.path || (link.path !== '/' && pathname.startsWith(link.path));
+              if (link.path === '/sell-your-car') {
+                return (
+                  <Link
+                    key={link.path}
+                    href={link.path}
+                    className={`font-['Outfit'] text-[14px] xl:text-[15px] font-bold px-4 py-2 rounded-full transition-all duration-300 flex items-center gap-1.5 shadow-lg ${
+                      isActive
+                        ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-amber-500/30 ring-2 ring-amber-300/40"
+                        : "bg-gradient-to-r from-purple-600 to-amber-500 hover:from-purple-500 hover:to-amber-400 text-white shadow-purple-500/25 hover:scale-[1.03]"
+                    }`}
+                  >
+                    <span>Sell Your Car Now</span>
+                  </Link>
+                );
+              }
               return (
                 <Link
                   key={link.path}
@@ -191,22 +206,35 @@ export default function Navbar() {
               <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="flex flex-col gap-3 mt-4">
                 {navLinks.map((link, i) => {
                   const isActive = pathname === link.path || (link.path !== '/' && pathname.startsWith(link.path));
+                  const isSellCta = link.path === '/sell-your-car';
                   return (
                     <motion.div variants={fadeInLeft} key={link.path}>
                       <Link
                         href={link.path}
-                        className={`group flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${isActive
-                          ? "bg-purple-500/10 border-purple-500/30 text-white shadow-sm"
-                          : "bg-white/5 border-white/5 text-white/70 hover:bg-white/10 hover:text-white"
-                          }`}
+                        className={`group flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 ${
+                          isSellCta
+                            ? "bg-gradient-to-r from-purple-600/90 to-amber-500/90 border-amber-400/40 text-white shadow-lg shadow-purple-500/20"
+                            : isActive
+                              ? "bg-purple-500/10 border-purple-500/30 text-white shadow-sm"
+                              : "bg-white/5 border-white/5 text-white/70 hover:bg-white/10 hover:text-white"
+                        }`}
                       >
-                        <span className="font-['Outfit'] font-bold text-lg tracking-wide">{link.name}</span>
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-['Outfit'] font-bold text-lg tracking-wide">
+                            {isSellCta ? 'Sell Your Car Now' : link.name}
+                          </span>
+                          {isSellCta && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">
+                              29 Min Cash
+                            </span>
+                          )}
+                        </div>
                         <motion.div
                           initial={false}
                           animate={{ x: isActive ? 4 : 0 }}
                           className="transition-transform duration-300 group-hover:translate-x-1"
                         >
-                          <IconChevronRight size={20} className={isActive ? "text-purple-400" : "text-white/30 group-hover:text-white/60"} />
+                          <IconChevronRight size={20} className={isSellCta ? "text-white" : isActive ? "text-purple-400" : "text-white/30 group-hover:text-white/60"} />
                         </motion.div>
                       </Link>
                     </motion.div>

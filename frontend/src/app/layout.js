@@ -229,6 +229,45 @@ export default function RootLayout({ children }) {
                     "closes": "20:00"
                   }
                 ],
+                "areaServed": [
+                  { "@type": "City", "name": "Surat" },
+                  { "@type": "Place", "name": "Simada, Surat" },
+                  { "@type": "Place", "name": "Varachha, Surat" },
+                  { "@type": "Place", "name": "Adajan, Surat" },
+                  { "@type": "Place", "name": "Vesu, Surat" },
+                  { "@type": "City", "name": "Navsari" },
+                  { "@type": "City", "name": "Bharuch" }
+                ],
+                "hasOfferCatalog": {
+                  "@type": "OfferCatalog",
+                  "name": "Hariram Motors Services & Inventory",
+                  "itemListElement": [
+                    {
+                      "@type": "Offer",
+                      "itemOffered": {
+                        "@type": "Service",
+                        "name": "Certified Pre-Owned Cars in Surat",
+                        "url": "https://www.hariramcars.com/catalog"
+                      }
+                    },
+                    {
+                      "@type": "Offer",
+                      "itemOffered": {
+                        "@type": "Service",
+                        "name": "Sell Your Car Now in 29 Minutes",
+                        "url": "https://www.hariramcars.com/sell-your-car"
+                      }
+                    },
+                    {
+                      "@type": "Offer",
+                      "itemOffered": {
+                        "@type": "Service",
+                        "name": "Car Insurance & Policy Renewal",
+                        "url": "https://www.hariramcars.com/insurance"
+                      }
+                    }
+                  ]
+                },
                 "aggregateRating": {
                   "@type": "AggregateRating",
                   "ratingValue": "4.9",

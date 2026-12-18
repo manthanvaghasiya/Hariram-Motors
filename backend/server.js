@@ -38,6 +38,9 @@ import uploadRoutes from './routes/upload.routes.js';
 import brandRoutes from './routes/brand.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
 import subscriptionRoutes from './routes/subscription.routes.js';
+import insuranceLeadRoutes from './routes/insuranceLead.routes.js';
+import insurancePolicyRoutes from './routes/insurancePolicy.routes.js';
+import cronRoutes from './routes/cron.routes.js';
 
 // ── Initialize Express ──
 const app = express();
@@ -226,6 +229,7 @@ if (process.env.NODE_ENV === 'production') {
   app.use('/api/', generalLimiter);
   app.use('/api/auth/login', authLimiter);
   app.use('/api/messages', formLimiter);
+  app.use('/api/insurance-leads', formLimiter);
   app.use('/api/sell-requests', uploadLimiter);
 }
 
@@ -246,6 +250,9 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/brands', brandRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/notifications', subscriptionRoutes);
+app.use('/api/insurance-leads', insuranceLeadRoutes);
+app.use('/api/insurance-policies', insurancePolicyRoutes);
+app.use('/api/cron', cronRoutes);
 
 // ── 404 Handler ──
 app.use((req, res) => {

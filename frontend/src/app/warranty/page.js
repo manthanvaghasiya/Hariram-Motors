@@ -77,8 +77,23 @@ export default function WarrantyPage() {
               </motion.h1>
               
               <motion.p variants={fadeInLeft} className="font-['Inter'] text-lg text-gray-600 dark:text-gray-400 mb-6 max-w-xl leading-relaxed">
-                Most dealers sell you a car and disappear. We stand by our vehicles. Enjoy new-car-like peace of mind with our comprehensive extended warranty on pre-owned cars.
+                New-car peace of mind on certified pre-owned cars.
               </motion.p>
+
+              <motion.div variants={fadeInLeft} className="grid grid-cols-3 gap-3 mb-8 max-w-md">
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-amber-200/60 dark:border-amber-500/20 text-center">
+                  <div className="font-['Outfit'] font-black text-xl text-amber-600 dark:text-amber-400">2 Years</div>
+                  <div className="text-[11px] font-bold text-gray-500">Gold Cover</div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-amber-200/60 dark:border-amber-500/20 text-center">
+                  <div className="font-['Outfit'] font-black text-xl text-emerald-600 dark:text-emerald-400">0% Labor</div>
+                  <div className="text-[11px] font-bold text-gray-500">Cashless Work</div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-amber-200/60 dark:border-amber-500/20 text-center">
+                  <div className="font-['Outfit'] font-black text-xl text-blue-600 dark:text-blue-400">100% OEM</div>
+                  <div className="text-[11px] font-bold text-gray-500">Genuine Parts</div>
+                </div>
+              </motion.div>
 
               <motion.div variants={fadeInLeft} className="inline-block bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 px-4 py-2 rounded-xl text-sm font-bold mb-10 border border-amber-200 dark:border-amber-700/50">
                 ⭐ An exclusive service other dealers don't provide.
@@ -154,8 +169,8 @@ export default function WarrantyPage() {
             <h2 className="font-['Outfit'] font-black text-4xl md:text-5xl text-black dark:text-white mb-6">
               The <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 to-yellow-500">Hariram Promise.</span>
             </h2>
-            <p className="font-['Inter'] text-gray-600 dark:text-gray-400 text-lg">
-              We don't just inspect our cars; we guarantee their performance. This is why we are Surat's most trusted pre-owned car dealer.
+            <p className="font-['Inter'] text-gray-600 dark:text-gray-400 text-base">
+              Verified protection across major systems.
             </p>
           </div>
 
@@ -167,21 +182,26 @@ export default function WarrantyPage() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
             {[
-              { icon: IconSettings, title: "Major Components", desc: "Covers engine, manual/automatic transmission, and critical drivetrain parts." },
-              { icon: IconTool, title: "Zero Labor Charges", desc: "No labor fees for replacing or repairing any of the covered components." },
-              { icon: IconShieldCheck, title: "Genuine Spares", desc: "We only use 100% genuine OEM spare parts for any required replacements." },
-              { icon: IconCertificate, title: "Higher Resale Value", desc: "The warranty is fully transferable, drastically improving your car's future resale value." }
+              { icon: IconSettings, title: "Engine & Gearbox", desc: "Core drivetrain covered.", tag: "Major Parts" },
+              { icon: IconTool, title: "Zero Labor Cost", desc: "Free covered repairs.", tag: "₹0 Labor" },
+              { icon: IconShieldCheck, title: "OEM Spares", desc: "100% genuine parts only.", tag: "Certified" },
+              { icon: IconCertificate, title: "Transferable", desc: "Boosts future resale value.", tag: "Higher Value" }
             ].map((feature, idx) => (
-              <motion.div key={idx} variants={fadeInUp} className="group relative p-8 rounded-[2rem] bg-white dark:bg-[#12100e] border border-amber-100 dark:border-amber-900/30 shadow-[0_10px_30px_rgba(245,158,11,0.05)] dark:shadow-none hover:shadow-[0_20px_60px_rgba(245,158,11,0.15)] transition-all duration-500 hover:-translate-y-2 overflow-hidden">
+              <motion.div key={idx} variants={fadeInUp} className="group relative p-7 rounded-[2rem] bg-white dark:bg-[#12100e] border border-amber-100 dark:border-amber-900/30 shadow-[0_10px_30px_rgba(245,158,11,0.05)] dark:shadow-none hover:shadow-[0_20px_60px_rgba(245,158,11,0.15)] transition-all duration-500 hover:-translate-y-2 overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-amber-500/10 to-transparent rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
                 
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/30 dark:to-amber-800/10 flex items-center justify-center mb-8 border border-amber-200/50 dark:border-amber-700/30 group-hover:scale-110 transition-transform duration-300">
-                  <feature.icon size={32} className="text-amber-600 dark:text-amber-400" />
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900/30 dark:to-amber-800/10 flex items-center justify-center border border-amber-200/50 dark:border-amber-700/30 group-hover:scale-110 transition-transform duration-300">
+                    <feature.icon size={28} className="text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                    {feature.tag}
+                  </span>
                 </div>
-                <h3 className="font-['Outfit'] font-bold text-2xl text-black dark:text-white mb-4">
+                <h3 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2">
                   {feature.title}
                 </h3>
-                <p className="font-['Inter'] text-gray-600 dark:text-gray-400 leading-relaxed">
+                <p className="font-['Inter'] text-sm text-gray-600 dark:text-gray-400">
                   {feature.desc}
                 </p>
               </motion.div>
@@ -271,7 +291,7 @@ export default function WarrantyPage() {
                 Upgrade to Hariram Gold Coverage Today.
               </h2>
               <p className="font-['Inter'] text-gray-300 text-lg mb-10 max-w-xl">
-                Don't leave your car's health to chance. Secure your vehicle with Surat's best pre-owned extended warranty.
+                Don&apos;t leave your car&apos;s health to chance. Secure your vehicle with Surat&apos;s best pre-owned extended warranty.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
                 <a href="tel:+919898558222" className="flex items-center justify-center gap-2 bg-amber-500 text-white px-10 py-4 rounded-full font-['Outfit'] font-bold text-lg hover:bg-amber-600 transition-colors shadow-[0_10px_30px_rgba(245,158,11,0.4)] hover:-translate-y-1">

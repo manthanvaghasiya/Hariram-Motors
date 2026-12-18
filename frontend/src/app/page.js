@@ -5,6 +5,7 @@ import dynamicNext from 'next/dynamic';
 import HeroSection from '@/components/HeroSection';
 // import DealershipServices from '@/components/static/DealershipServices';
 import WhyChooseUs from '@/components/static/WhyChooseUs';
+import SellYourCarCtaBanner from '@/components/SellYourCarCtaBanner';
 import FeaturedCarsServer from '@/components/server/FeaturedCarsServer';
 import PromoBannersServer from '@/components/server/PromoBannersServer';
 import TestimonialsServer from '@/components/server/TestimonialsServer';
@@ -94,6 +95,7 @@ export default function HomePage() {
       </div>
 
       <WhyChooseUs />
+      <SellYourCarCtaBanner />
 
       {/* ════ UNIFIED SHOWROOM BACKGROUND (SECTIONS 6, 7 & 8) ════ */}
       <div className="relative w-full overflow-hidden bg-[#f4f4f8] dark:bg-transparent transition-colors duration-500">

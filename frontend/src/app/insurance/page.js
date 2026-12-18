@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { staggerContainer, fadeInUp, fadeInLeft, fadeInRight } from '@/lib/animations';
-import { IconShieldCheck, IconCarCrash, IconFileText, IconCash, IconPhoneCall, IconBrandWhatsapp, IconCheck, IconChevronDown, IconStarFilled, IconCircleCheckFilled } from '@tabler/icons-react';
+import { IconShieldCheck, IconCarCrash, IconFileText, IconCash, IconPhoneCall, IconBrandWhatsapp, IconCheck, IconChevronDown, IconStarFilled, IconCircleCheckFilled, IconCar, IconUser, IconCalendar } from '@tabler/icons-react';
+import toast from 'react-hot-toast';
+import api from '@/lib/api';
 import Image from 'next/image';
 
 const FAQS = [
@@ -30,10 +32,56 @@ const PARTNERS = ["HDFC ERGO", "ICICI Lombard", "Tata AIG", "Bajaj Allianz", "Di
 export default function InsurancePage() {
   const [mounted, setMounted] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [leadSuccess, setLeadSuccess] = useState(false);
+  const [quoteForm, setQuoteForm] = useState({
+    ownerName: '',
+    phone: '',
+    registrationNumber: '',
+    carBrand: '',
+    carModel: '',
+    policyType: 'Comprehensive',
+    expiryDate: '',
+    notes: '',
+  });
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleQuoteSubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const cleanedPhone = quoteForm.phone.replace(/\s+/g, '');
+    if (!quoteForm.ownerName.trim() || !/^[6-9]\d{9}$/.test(cleanedPhone)) {
+      toast.error('Please enter your name and a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await api.post('/insurance-leads', {
+        ...quoteForm,
+        phone: cleanedPhone,
+      });
+      setLeadSuccess(true);
+      toast.success('Quote request received! We will call you shortly.');
+      setQuoteForm({
+        ownerName: '',
+        phone: '',
+        registrationNumber: '',
+        carBrand: '',
+        carModel: '',
+        policyType: 'Comprehensive',
+        expiryDate: '',
+        notes: '',
+      });
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Could not submit request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (!mounted) return null;
 
@@ -78,13 +126,28 @@ export default function InsurancePage() {
                 </span>
               </motion.h1>
 
-              <motion.p variants={fadeInLeft} className="font-['Inter'] text-lg text-gray-600 dark:text-gray-400 mb-10 max-w-xl leading-relaxed">
-                Experience cashless repairs across 5000+ garages, zero depreciation benefits, and instant claim settlements. Your peace of mind is our priority.
+              <motion.p variants={fadeInLeft} className="font-['Inter'] text-lg text-gray-600 dark:text-gray-400 mb-6 max-w-xl leading-relaxed">
+                Cashless repairs · Zero Dep cover · 5-min digital policy.
               </motion.p>
 
+              <motion.div variants={fadeInLeft} className="grid grid-cols-3 gap-3 mb-8 max-w-md">
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-center shadow-xs">
+                  <div className="font-['Outfit'] font-black text-xl text-blue-600 dark:text-blue-400">5000+</div>
+                  <div className="text-[11px] font-bold text-gray-500">Cashless Garages</div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-center shadow-xs">
+                  <div className="font-['Outfit'] font-black text-xl text-emerald-600 dark:text-emerald-400">5 Min</div>
+                  <div className="text-[11px] font-bold text-gray-500">Policy Issuance</div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/80 dark:bg-white/5 border border-blue-100 dark:border-white/10 text-center shadow-xs">
+                  <div className="font-['Outfit'] font-black text-xl text-cyan-600 dark:text-cyan-400">24×7</div>
+                  <div className="text-[11px] font-bold text-gray-500">Roadside Assist</div>
+                </div>
+              </motion.div>
+
               <motion.div variants={fadeInLeft} className="flex flex-col sm:flex-row gap-4">
-                <a href="tel:+919898558222" className="group flex items-center justify-center gap-3 bg-blue-600 text-white px-8 py-4 rounded-full font-['Outfit'] font-bold text-lg transition-all shadow-[0_10px_40px_rgba(37,99,235,0.4)] hover:shadow-[0_15px_50px_rgba(37,99,235,0.6)] hover:-translate-y-1">
-                  <IconPhoneCall size={22} className="group-hover:rotate-12 transition-transform" />
+                <a href="#insurance-quote-form" className="group flex items-center justify-center gap-3 bg-blue-600 text-white px-8 py-4 rounded-full font-['Outfit'] font-bold text-lg transition-all shadow-[0_10px_40px_rgba(37,99,235,0.4)] hover:shadow-[0_15px_50px_rgba(37,99,235,0.6)] hover:-translate-y-1">
+                  <IconShieldCheck size={22} className="group-hover:scale-110 transition-transform" />
                   Get Instant Quote
                 </a>
                 <a href="https://wa.me/919898558222" target="_blank" rel="noopener noreferrer" className="group flex items-center justify-center gap-3 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-800 dark:text-white px-8 py-4 rounded-full font-['Outfit'] font-bold text-lg hover:bg-gray-50 dark:hover:bg-white/10 transition-all shadow-sm hover:-translate-y-1">
@@ -186,15 +249,139 @@ export default function InsurancePage() {
         </div>
       </section>
 
+      {/* INSTANT QUOTE & RENEWAL LEAD FORM */}
+      <section id="insurance-quote-form" className="py-16 md:py-20 relative z-10 border-b border-black/5 dark:border-white/5">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white dark:bg-[#12121a] rounded-[2rem] border border-blue-200/70 dark:border-blue-500/20 shadow-[0_20px_60px_rgba(37,99,235,0.08)] p-6 sm:p-10">
+            <div className="text-center mb-8">
+              <div className="inline-flex items-center gap-2 rounded-full px-3.5 py-1 mb-3 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 text-blue-700 dark:text-blue-300 text-xs font-bold uppercase tracking-wider">
+                Zero Paperwork · 5 Min Quote
+              </div>
+              <h2 className="font-['Outfit'] font-black text-2xl sm:text-4xl text-black dark:text-white">
+                Check Your Car Insurance Price
+              </h2>
+            </div>
+
+            {leadSuccess ? (
+              <div className="py-10 text-center space-y-4">
+                <div className="w-16 h-16 rounded-full bg-emerald-500/15 border-2 border-emerald-500 flex items-center justify-center mx-auto">
+                  <IconCheck size={32} className="text-emerald-500" />
+                </div>
+                <h3 className="font-['Outfit'] font-bold text-2xl text-black dark:text-white">
+                  Quote Request Received!
+                </h3>
+                <p className="font-['Inter'] text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto">
+                  Our insurance advisor will send top insurer plans to your WhatsApp shortly.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLeadSuccess(false)}
+                  className="px-6 py-3 rounded-full bg-blue-600 text-white font-['Outfit'] font-bold text-sm hover:bg-blue-700 transition-colors"
+                >
+                  Check Another Car
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleQuoteSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="relative">
+                    <IconUser size={18} className="absolute left-3.5 top-3.5 text-gray-400" />
+                    <input
+                      type="text"
+                      required
+                      value={quoteForm.ownerName}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, ownerName: e.target.value })}
+                      placeholder="Full Name *"
+                      className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-medium text-black dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="relative">
+                    <IconPhoneCall size={18} className="absolute left-3.5 top-3.5 text-gray-400" />
+                    <input
+                      type="tel"
+                      required
+                      maxLength={10}
+                      value={quoteForm.phone}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })}
+                      placeholder="10-Digit Mobile Number *"
+                      className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-medium text-black dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="relative">
+                    <IconCar size={18} className="absolute left-3.5 top-3.5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={quoteForm.registrationNumber}
+                      onChange={(e) =>
+                        setQuoteForm({ ...quoteForm, registrationNumber: e.target.value.toUpperCase() })
+                      }
+                      placeholder="Reg No. (e.g. GJ05AB1234)"
+                      className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-semibold uppercase text-black dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={quoteForm.carBrand}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, carBrand: e.target.value })}
+                    placeholder="Car Brand (e.g. Hyundai)"
+                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-medium text-black dark:text-white outline-none focus:border-blue-500"
+                  />
+                  <input
+                    type="text"
+                    value={quoteForm.carModel}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, carModel: e.target.value })}
+                    placeholder="Car Model (e.g. Creta)"
+                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-medium text-black dark:text-white outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <select
+                    value={quoteForm.policyType}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, policyType: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-semibold text-black dark:text-white outline-none focus:border-blue-500"
+                  >
+                    <option value="Comprehensive">Comprehensive Cover</option>
+                    <option value="Zero Dep">Zero Depreciation (Bumper-to-Bumper)</option>
+                    <option value="Third-Party">Third-Party Liability</option>
+                  </select>
+                  <div className="relative">
+                    <IconCalendar size={18} className="absolute left-3.5 top-3.5 text-gray-400 pointer-events-none" />
+                    <input
+                      type="date"
+                      value={quoteForm.expiryDate}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, expiryDate: e.target.value })}
+                      title="Current Policy Expiry Date (Optional)"
+                      className="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-sm font-medium text-black dark:text-white outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-['Outfit'] font-bold text-base shadow-[0_10px_30px_rgba(37,99,235,0.3)] transition-all disabled:opacity-60"
+                >
+                  {isSubmitting ? 'Submitting Request...' : 'Get Best Insurance Quote →'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* CORE FEATURES SECTION */}
       <section className="relative py-32 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-20 max-w-3xl mx-auto">
-            <h2 className="font-['Outfit'] font-black text-3xl sm:text-4xl md:text-5xl text-black dark:text-white mb-6">
-              Why Compromise on <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">Coverage?</span>
+          <div className="text-center mb-14 max-w-2xl mx-auto">
+            <h2 className="font-['Outfit'] font-black text-3xl sm:text-4xl md:text-5xl text-black dark:text-white mb-3">
+              Complete <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">Visual Cover</span>
             </h2>
-            <p className="font-['Inter'] text-gray-600 dark:text-gray-400 text-lg">
-              We provide policies that actually protect you when you need it most. No hidden clauses, just complete financial security for your vehicle.
+            <p className="font-['Inter'] text-gray-500 dark:text-gray-400 text-base">
+              Fast, cashless &amp; transparent protection.
             </p>
           </div>
 
@@ -206,21 +393,26 @@ export default function InsurancePage() {
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
           >
             {[
-              { icon: IconShieldCheck, title: "Zero Depreciation", desc: "Get full claim settlement without any deduction for depreciation on rubber, plastic, or glass parts." },
-              { icon: IconCash, title: "Cashless Repairs", desc: "Access a wide network of 5000+ partner garages for hassle-free cashless accident repairs." },
-              { icon: IconFileText, title: "Instant Issuance", desc: "Digital first approach. Get your policy document in your WhatsApp within 5 minutes of payment." },
-              { icon: IconCarCrash, title: "24/7 Roadside Assist", desc: "Flat tire, dead battery, or towing needs? Get round-the-clock emergency assistance anywhere." }
+              { icon: IconShieldCheck, title: "Zero Depreciation", desc: "100% parts claim payout.", tag: "0% Deduction" },
+              { icon: IconCash, title: "Cashless Repairs", desc: "5,000+ network garages.", tag: "Zero Upfront" },
+              { icon: IconFileText, title: "Instant Policy", desc: "WhatsApp PDF in 5 mins.", tag: "Paperless" },
+              { icon: IconCarCrash, title: "24/7 Assist", desc: "Towing, tire & battery help.", tag: "Anywhere" }
             ].map((feature, idx) => (
-              <motion.div key={idx} variants={fadeInUp} className="group relative p-8 rounded-[2rem] bg-white dark:bg-[#12121a] border border-gray-100 dark:border-white/5 shadow-[0_10px_30px_rgba(0,0,0,0.03)] dark:shadow-none hover:shadow-[0_20px_60px_rgba(37,99,235,0.1)] transition-all duration-500 hover:-translate-y-2 overflow-hidden">
+              <motion.div key={idx} variants={fadeInUp} className="group relative p-7 rounded-[2rem] bg-white dark:bg-[#12121a] border border-gray-100 dark:border-white/5 shadow-[0_10px_30px_rgba(0,0,0,0.03)] dark:shadow-none hover:shadow-[0_20px_60px_rgba(37,99,235,0.1)] transition-all duration-500 hover:-translate-y-2 overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
 
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/10 flex items-center justify-center mb-8 border border-blue-200/50 dark:border-blue-700/30 group-hover:scale-110 transition-transform duration-300">
-                  <feature.icon size={32} className="text-blue-600 dark:text-blue-400" />
+                <div className="flex items-center justify-between mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-800/10 flex items-center justify-center border border-blue-200/50 dark:border-blue-700/30 group-hover:scale-110 transition-transform duration-300">
+                    <feature.icon size={28} className="text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300">
+                    {feature.tag}
+                  </span>
                 </div>
-                <h3 className="font-['Outfit'] font-bold text-2xl text-black dark:text-white mb-4">
+                <h3 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2">
                   {feature.title}
                 </h3>
-                <p className="font-['Inter'] text-gray-600 dark:text-gray-400 leading-relaxed">
+                <p className="font-['Inter'] text-sm text-gray-600 dark:text-gray-400">
                   {feature.desc}
                 </p>
               </motion.div>
@@ -237,8 +429,8 @@ export default function InsurancePage() {
               <h2 className="font-['Outfit'] font-black text-3xl sm:text-4xl text-black dark:text-white mb-6">
                 Simple <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500">3-Step</span> Process
               </h2>
-              <p className="font-['Inter'] text-gray-600 dark:text-gray-400 text-lg mb-8">
-                Buying or renewing your car insurance has never been this fast. Skip the paperwork and the long waits.
+              <p className="font-['Inter'] text-gray-600 dark:text-gray-400 text-base mb-8">
+                Zero paperwork · 3 instant steps.
               </p>
               <a href="tel:+919898558222" className="inline-flex items-center justify-center gap-2 bg-black dark:bg-white text-white dark:text-black px-8 py-4 rounded-full font-['Outfit'] font-bold text-lg hover:scale-105 transition-transform shadow-lg">
                 Start Now <IconCheck size={20} />
@@ -249,9 +441,9 @@ export default function InsurancePage() {
               <div className="hidden sm:block absolute top-1/2 left-0 w-full h-0.5 bg-gradient-to-r from-blue-200 via-blue-400 to-blue-200 dark:from-blue-900 dark:via-blue-500 dark:to-blue-900 -translate-y-1/2 z-0" />
 
               {[
-                { step: "01", title: "Share Details", desc: "Provide your car number and basic details via Call or WhatsApp." },
-                { step: "02", title: "Compare Plans", desc: "We generate the best quotes from multiple verified insurers for you." },
-                { step: "03", title: "Instant Policy", desc: "Make the payment securely and receive your policy document instantly." }
+                { step: "01", title: "Car Number", desc: "Share Reg No. & mobile." },
+                { step: "02", title: "Best Quote", desc: "Compare top insurers." },
+                { step: "03", title: "WhatsApp PDF", desc: "Policy issued in 5 mins." }
               ].map((item, idx) => (
                 <div key={idx} className="relative z-10 bg-white dark:bg-[#12121a] p-8 rounded-3xl border border-gray-100 dark:border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.05)] dark:shadow-none flex flex-col items-center text-center group hover:-translate-y-2 transition-transform duration-300">
                   <div className="w-16 h-16 rounded-full bg-blue-600 text-white font-['Outfit'] font-black text-2xl flex items-center justify-center mb-6 shadow-[0_0_20px_rgba(37,99,235,0.4)] group-hover:scale-110 transition-transform">
@@ -315,11 +507,11 @@ export default function InsurancePage() {
               <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center backdrop-blur-md mb-8 border border-white/20">
                 <IconShieldCheck size={40} className="text-blue-400" />
               </div>
-              <h2 className="font-['Outfit'] font-black text-3xl sm:text-4xl md:text-5xl mb-6 leading-tight max-w-2xl">
-                Don't Wait for an Accident to Value Your Insurance.
+              <h2 className="font-['Outfit'] font-black text-3xl sm:text-4xl md:text-5xl mb-4 leading-tight max-w-2xl">
+                Renew or Insure in 5 Minutes.
               </h2>
-              <p className="font-['Inter'] text-gray-300 text-lg mb-10 max-w-xl">
-                Get the best comprehensive quotes from top insurers tailored for your car through Hariram Motors today.
+              <p className="font-['Inter'] text-gray-300 text-base mb-8 max-w-md">
+                Instant quotes from India&apos;s top insurers.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
                 <a href="tel:+919898558222" className="flex items-center justify-center gap-2 bg-blue-600 text-white px-10 py-4 rounded-full font-['Outfit'] font-bold text-lg hover:bg-blue-700 transition-colors shadow-lg hover:-translate-y-1">

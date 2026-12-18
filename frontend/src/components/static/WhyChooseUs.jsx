@@ -3,7 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { staggerContainer, fadeInLeft, scaleIn } from '@/lib/animations';
-import { IconArrowRight } from '@tabler/icons-react';
+import { IconArrowRight, IconShieldCheck, IconTag, IconFileCheck, IconAward } from '@tabler/icons-react';
 
 export default function WhyChooseUs() {
   return (
@@ -16,9 +16,14 @@ export default function WhyChooseUs() {
             <h2 className="text-3xl md:text-[40px] text-white font-bold leading-tight mb-6 transition-colors" style={{ fontFamily: 'var(--font-outfit)' }}>
               Why Thousands <br /> Trust Us
             </h2>
-            <p className="text-gray-300 mb-8 leading-relaxed transition-colors">
-              We've been serving Surat for over 10 years with honest pricing, genuine cars, and a no-pressure buying experience. Our commitment is to quality and customer satisfaction.
+            <p className="text-gray-300 mb-6 leading-relaxed transition-colors text-base">
+              10+ years in Surat · Genuine cars · Honest pricing.
             </p>
+            <div className="flex flex-wrap gap-2 mb-7">
+              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-purple-300">100-Pt Check</span>
+              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-emerald-300">Instant RC Transfer</span>
+              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-amber-300">2-Yr Warranty</span>
+            </div>
             <Link href="/about" className="inline-flex items-center gap-2 border border-purple-500 text-purple-400 hover:bg-purple-600 hover:text-white rounded-full px-6 py-3 transition-colors font-medium">
               Meet Our Team <IconArrowRight size={18} />
             </Link>
@@ -31,10 +36,13 @@ export default function WhyChooseUs() {
               {/* Outward Right Arrow */}
               <div className="hidden sm:block absolute top-1/2 -right-[16px] w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-y-1/2 z-30 border-t border-r border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
 
-              <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white mb-3 transition-colors">01</h3>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-4 transition-colors">Verified Cars</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-5 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed font-['Inter'] transition-colors">Every car undergoes a 100-point inspection before listing.</p>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">01</h3>
+                <div className="w-11 h-11 rounded-2xl bg-purple-100 dark:bg-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-300"><IconShieldCheck size={24} /></div>
+              </div>
+              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Verified Cars</h4>
+              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">100-point certified inspection.</p>
             </motion.div>
 
             {/* CARD 2 (02) - Top Right */}
@@ -44,10 +52,13 @@ export default function WhyChooseUs() {
               {/* Outward Bottom Arrow */}
               <div className="hidden sm:block absolute -bottom-[16px] left-1/2 w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-x-1/2 z-30 border-r border-b border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
 
-              <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white mb-3 transition-colors">02</h3>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-4 transition-colors">Transparent Pricing</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-5 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed font-['Inter'] transition-colors">No hidden charges. Price you see is price you pay.</p>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">02</h3>
+                <div className="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-300"><IconTag size={24} /></div>
+              </div>
+              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Transparent Pricing</h4>
+              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">Zero hidden charges.</p>
             </motion.div>
 
             {/* CARD 4 (04) - Bottom Left */}
@@ -55,10 +66,13 @@ export default function WhyChooseUs() {
               {/* Inward Right Cutout */}
               <div className="hidden sm:block absolute top-1/2 -right-[17px] w-[34px] h-[34px] bg-[#0f0f1e] rotate-45 transform -translate-y-1/2 z-20 border-b border-l border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
 
-              <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white mb-3 transition-colors">04</h3>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-4 transition-colors">Extended Warranty</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-5 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed font-['Inter'] transition-colors">Exclusive 1-2 years extended warranty available on our certified pre-owned cars.</p>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">04</h3>
+                <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-300"><IconAward size={24} /></div>
+              </div>
+              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Extended Warranty</h4>
+              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">Up to 2 years gold cover.</p>
             </motion.div>
 
             {/* CARD 3 (03) - Bottom Right */}
@@ -68,10 +82,13 @@ export default function WhyChooseUs() {
               {/* Outward Left Arrow */}
               <div className="hidden sm:block absolute top-1/2 -left-[16px] w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-y-1/2 z-30 border-b border-l border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
 
-              <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white mb-3 transition-colors">03</h3>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-4 transition-colors">Full Documentation</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-5 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed font-['Inter'] transition-colors">RC transfer, insurance, NOC — we handle everything.</p>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">03</h3>
+                <div className="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-300"><IconFileCheck size={24} /></div>
+              </div>
+              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Full Documentation</h4>
+              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
+              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">RC, Insurance &amp; NOC handled.</p>
             </motion.div>
 
           </motion.div>

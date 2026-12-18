@@ -228,9 +228,25 @@ export default function SellYourCarPage() {
                   </motion.span>
                 </h1>
 
-                <p className="font-['Inter'] text-lg text-gray-600 dark:text-gray-400 leading-relaxed mb-10 max-w-md transition-colors font-medium">
-                  Free inspection. Instant quote. Payment within 24 hours. We handle all the paperwork. You just hand over the keys and get paid.
+                <p className="font-['Inter'] text-base text-gray-600 dark:text-gray-400 leading-relaxed mb-7 max-w-md transition-colors font-medium">
+                  Free inspection · Instant quote · Same-day payment · Zero paperwork.
                 </p>
+
+                {/* Graphic Metrics Row */}
+                <div className="grid grid-cols-3 gap-3 mb-7">
+                  <div className="p-3.5 rounded-2xl bg-white dark:bg-white/[0.03] border border-purple-200/70 dark:border-white/10 text-center shadow-sm">
+                    <div className="font-['Outfit'] font-black text-xl text-purple-600 dark:text-purple-400">29 Min</div>
+                    <div className="text-[11px] font-bold text-gray-500">Quick Evaluation</div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white dark:bg-white/[0.03] border border-blue-200/70 dark:border-white/10 text-center shadow-sm">
+                    <div className="font-['Outfit'] font-black text-xl text-blue-600 dark:text-blue-400">24 Hrs</div>
+                    <div className="text-[11px] font-bold text-gray-500">Instant Bank Pay</div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white dark:bg-white/[0.03] border border-emerald-200/70 dark:border-white/10 text-center shadow-sm">
+                    <div className="font-['Outfit'] font-black text-xl text-emerald-600 dark:text-emerald-400">100%</div>
+                    <div className="text-[11px] font-bold text-gray-500">RTO Handled</div>
+                  </div>
+                </div>
 
                 {/* Features List */}
                 <motion.div 
@@ -238,24 +254,24 @@ export default function SellYourCarPage() {
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true }}
-                  className="flex flex-col gap-4 mb-10"
+                  className="flex flex-col gap-3 mb-8"
                 >
                   {[
-                    { icon: <IconCurrencyRupee size={24} className="text-purple-400" />, title: 'Instant Quote', desc: 'Get an estimated value instantly based on current market trends.' },
-                    { icon: <IconDashboard size={24} className="text-blue-400" />, title: 'Best Market Price', desc: 'We guarantee to match or beat market valuations for your car.' },
-                    { icon: <IconCheck size={24} className="text-green-400" />, title: 'Zero Paperwork', desc: 'We handle RTO, title transfers, and all legal documentation completely.' }
+                    { icon: <IconCurrencyRupee size={22} className="text-purple-500" />, title: 'Instant Quote', desc: 'Live market valuation.' },
+                    { icon: <IconDashboard size={22} className="text-blue-500" />, title: 'Best Market Price', desc: 'Top value guaranteed.' },
+                    { icon: <IconCheck size={22} className="text-green-500" />, title: 'Zero Paperwork', desc: 'RTO & Aadhaar e-Sign done.' }
                   ].map((feat, i) => (
                     <motion.div
                       key={i}
                       variants={fadeInUp}
-                      className="flex items-center gap-5 p-4 rounded-2xl bg-white dark:bg-white/[0.02] border border-gray-200 dark:border-white/5 hover:bg-gray-50 dark:hover:bg-white/[0.04] hover:border-purple-300 dark:hover:border-white/10 transition-all group shadow-md dark:shadow-none"
+                      className="flex items-center gap-4 p-3.5 rounded-2xl bg-white dark:bg-white/[0.02] border border-gray-200 dark:border-white/5 hover:border-purple-300 dark:hover:border-white/10 transition-all group shadow-sm dark:shadow-none"
                     >
-                      <div className="w-14 h-14 rounded-2xl bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/5 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-sm dark:shadow-lg">
+                      <div className="w-11 h-11 rounded-xl bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/5 flex items-center justify-center shrink-0">
                         {feat.icon}
                       </div>
                       <div>
-                        <h4 className="text-black dark:text-white font-bold font-['Outfit'] text-lg mb-1 transition-colors">{feat.title}</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed transition-colors">{feat.desc}</p>
+                        <h4 className="text-black dark:text-white font-bold font-['Outfit'] text-base transition-colors">{feat.title}</h4>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 transition-colors">{feat.desc}</p>
                       </div>
                     </motion.div>
                   ))}
@@ -545,6 +561,51 @@ export default function SellYourCarPage() {
               </div>
 
             </form>
+          </div>
+
+          {/* AEO / Quick FAQs */}
+          <div className="mt-10 rounded-3xl border border-gray-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.02] p-6 sm:p-8 backdrop-blur-xl">
+            <h2 className="font-['Outfit'] text-2xl font-bold text-black dark:text-white mb-5">
+              Selling Your Car — Quick Answers
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <details className="group rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-4" open>
+                <summary className="font-['Outfit'] font-semibold text-sm sm:text-base text-black dark:text-white cursor-pointer list-none flex items-center justify-between gap-2">
+                  <span>How fast is payment when I sell my car?</span>
+                  <span className="text-purple-500 font-bold group-open:rotate-45 transition-transform">+</span>
+                </summary>
+                <p className="mt-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Once inspection and digital verification are done, we complete instant bank payment in as little as 29 minutes.
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-4">
+                <summary className="font-['Outfit'] font-semibold text-sm sm:text-base text-black dark:text-white cursor-pointer list-none flex items-center justify-between gap-2">
+                  <span>What documents do I need?</span>
+                  <span className="text-purple-500 font-bold group-open:rotate-45 transition-transform">+</span>
+                </summary>
+                <p className="mt-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Original RC Book, active insurance policy copy, Aadhaar/PAN for paperless e-Sign verification, and spare keys.
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-4">
+                <summary className="font-['Outfit'] font-semibold text-sm sm:text-base text-black dark:text-white cursor-pointer list-none flex items-center justify-between gap-2">
+                  <span>Is there any inspection charge or commission?</span>
+                  <span className="text-purple-500 font-bold group-open:rotate-45 transition-transform">+</span>
+                </summary>
+                <p className="mt-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Zero brokerage and 100% free evaluation across Surat. The agreed amount goes straight to your bank account.
+                </p>
+              </details>
+              <details className="group rounded-2xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.03] p-4">
+                <summary className="font-['Outfit'] font-semibold text-sm sm:text-base text-black dark:text-white cursor-pointer list-none flex items-center justify-between gap-2">
+                  <span>Can I sell a financed / hypothecated car?</span>
+                  <span className="text-purple-500 font-bold group-open:rotate-45 transition-transform">+</span>
+                </summary>
+                <p className="mt-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Yes. We coordinate loan foreclosure directly with your bank, obtain the NOC, and pay your balance immediately.
+                </p>
+              </details>
+            </div>
           </div>
 
         </div>
