@@ -1,98 +1,157 @@
 'use client';
-import React from 'react';
+
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { staggerContainer, fadeInLeft, scaleIn } from '@/lib/animations';
-import { IconArrowRight, IconShieldCheck, IconTag, IconFileCheck, IconAward } from '@tabler/icons-react';
+import Image from 'next/image';
+import { ArrowUpRight, ShieldCheck, FileCheck2, Zap } from 'lucide-react';
+
+const STACK_CARDS = [
+  {
+    index: '01',
+    icon: ShieldCheck,
+    eyebrow: 'Hariram Certified',
+    title: '100-Point Inspection. Zero Surprises.',
+    desc: 'Engine, chassis, paint depth, flood check, and genuine odometer verified before any car hits our floor. Optional 2-year Gold warranty included.',
+    cta: 'Explore Warranty',
+    href: '/warranty',
+    image: '/IMG_7914.JPEG',
+    surface: 'bg-[#6d28d9] text-white border-[#7c3aed]',
+    eyebrowCls: 'text-[#e9d5ff]',
+    descCls: 'text-white/80',
+    btnCls: 'bg-white text-[#4c1d95] hover:bg-[#f3e8ff]',
+    metrics: [
+      { value: '100+', label: 'Checks' },
+      { value: '2-Yr', label: 'Warranty' },
+    ],
+    metricCls: 'border-white/20 bg-white/10 text-white',
+    topOffset: 'top-24 md:top-28',
+  },
+  {
+    index: '02',
+    icon: FileCheck2,
+    eyebrow: 'Zero Paperwork Stress',
+    title: 'Instant Loan & Full RC Transfer.',
+    desc: 'Direct tie-ups with leading Indian banks for fast approvals, low down payments, insurance renewal, and complete RTO transfer under one roof.',
+    cta: 'Get Insurance Quote',
+    href: '/insurance',
+    image: '/hero_bg_real.jpg',
+    surface: 'bg-[#ffffff] text-[#120e1c] border-[#6d28d9]/20 dark:bg-[#151122] dark:text-[#f7f5fc] dark:border-white/15',
+    eyebrowCls: 'text-[#6d28d9] dark:text-[#c4b5fd]',
+    descCls: 'text-[#4e465f] dark:text-[#b2abc4]',
+    btnCls: 'bg-[#6d28d9] text-white hover:bg-[#5b21b6]',
+    metrics: [
+      { value: '12+', label: 'Banks' },
+      { value: '2-Hr', label: 'Approval' },
+    ],
+    metricCls: 'border-[#6d28d9]/18 bg-[#f5f2fc] text-[#120e1c] dark:border-white/15 dark:bg-white/[0.06] dark:text-white',
+    topOffset: 'top-28 md:top-32',
+  },
+  {
+    index: '03',
+    icon: Zap,
+    eyebrow: 'Instant Buyback · Surat',
+    title: 'Sell Your Car in 29 Minutes.',
+    desc: 'Free doorstep inspection anywhere in Surat, fair market valuation with zero commission, and same-day bank transfer with Aadhaar e-Sign RC.',
+    cta: 'Get Free Valuation',
+    href: '/sell-your-car',
+    image: '/image.png',
+    surface: 'bg-[#120b24] text-white border-white/15',
+    eyebrowCls: 'text-[#c4b5fd]',
+    descCls: 'text-white/75',
+    btnCls: 'bg-[#7c3aed] text-white hover:bg-[#6d28d9]',
+    metrics: [
+      { value: '29 Min', label: 'Inspection' },
+      { value: 'Same-Day', label: 'Payout' },
+    ],
+    metricCls: 'border-white/15 bg-white/[0.06] text-white',
+    topOffset: 'top-32 md:top-36',
+  },
+];
 
 export default function WhyChooseUs() {
   return (
-    <section className="py-10 md:py-14 lg:py-20 bg-[#0f0f1e]">
-      <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <section className="py-20 md:py-28 bg-canvas">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="max-w-2xl mb-14">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-champagne mb-3 flex items-center gap-2.5">
+            <span className="h-px w-6 bg-champagne" aria-hidden="true" />
+            04 · The Hariram Standard
+          </p>
+          <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.035em] leading-[1.04] text-ink">
+            Built to make buying{' '}
+            <span className="font-editorial italic font-normal text-champagne-gradient">
+              effortless.
+            </span>
+          </h2>
+        </div>
 
-          <motion.div variants={fadeInLeft} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }} className="lg:col-span-5">
-            <p className="text-purple-400 text-xs font-bold tracking-widest uppercase mb-3 transition-colors">WHY HARIRAM MOTORS</p>
-            <h2 className="text-3xl md:text-[40px] text-white font-bold leading-tight mb-6 transition-colors" style={{ fontFamily: 'var(--font-outfit)' }}>
-              Why Thousands <br /> Trust Us
-            </h2>
-            <p className="text-gray-300 mb-6 leading-relaxed transition-colors text-base">
-              10+ years in Surat · Genuine cars · Honest pricing.
-            </p>
-            <div className="flex flex-wrap gap-2 mb-7">
-              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-purple-300">100-Pt Check</span>
-              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-emerald-300">Instant RC Transfer</span>
-              <span className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-amber-300">2-Yr Warranty</span>
-            </div>
-            <Link href="/about" className="inline-flex items-center gap-2 border border-purple-500 text-purple-400 hover:bg-purple-600 hover:text-white rounded-full px-6 py-3 transition-colors font-medium">
-              Meet Our Team <IconArrowRight size={18} />
-            </Link>
-          </motion.div>
+        {/* Reel 2 Sticky Full-Width Color-Block Stacking Cards */}
+        <div className="space-y-8 pb-12">
+          {STACK_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.index}
+                className={`sticky ${card.topOffset} rounded-[2.25rem] border overflow-hidden shadow-[0_28px_70px_-20px_rgba(18,14,28,0.22)] ${card.surface}`}
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-7 sm:p-12 lg:p-14">
+                  <div className="lg:col-span-6 space-y-6">
+                    <div className="flex items-center gap-3">
+                      <span className={`font-mono text-xs font-semibold uppercase tracking-[0.18em] ${card.eyebrowCls}`}>
+                        {card.index} · {card.eyebrow}
+                      </span>
+                    </div>
 
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true, margin: '-80px' }} className="lg:col-span-7 flex overflow-x-auto sm:grid sm:grid-cols-2 gap-4 sm:gap-x-8 sm:gap-y-8 relative pb-6 sm:pb-0 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0">
+                    <h3 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.032em] leading-[1.05]">
+                      {card.title}
+                    </h3>
 
-            {/* CARD 1 (01) - Top Left */}
-            <motion.div variants={scaleIn} whileHover={{ scale: 1.02 }} className="w-[85vw] sm:w-auto shrink-0 snap-center sm:snap-none bg-white dark:bg-[#1a0e2e] border border-gray-200 dark:border-white/10 dark:hover:border-purple-500/40 dark:hover:bg-purple-500/10 rounded-[2rem] p-6 sm:p-8 relative shadow-lg dark:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-300 group">
-              {/* Outward Right Arrow */}
-              <div className="hidden sm:block absolute top-1/2 -right-[16px] w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-y-1/2 z-30 border-t border-r border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
+                    <p className={`text-sm sm:text-base leading-relaxed max-w-lg ${card.descCls}`}>
+                      {card.desc}
+                    </p>
 
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">01</h3>
-                <div className="w-11 h-11 rounded-2xl bg-purple-100 dark:bg-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-300"><IconShieldCheck size={24} /></div>
+                    <div className="flex flex-wrap gap-3">
+                      {card.metrics.map((m) => (
+                        <div
+                          key={m.label}
+                          className={`rounded-2xl border px-4 py-2.5 backdrop-blur-sm ${card.metricCls}`}
+                        >
+                          <p className="text-lg font-bold tracking-[-0.02em] leading-none tabular-nums">
+                            {m.value}
+                          </p>
+                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] opacity-75">
+                            {m.label}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2">
+                      <Link
+                        href={card.href}
+                        className={`inline-flex h-12 items-center gap-2 rounded-full px-7 text-sm font-semibold transition-colors ${card.btnCls}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        <span>{card.cta}</span>
+                        <ArrowUpRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-6">
+                    <div className="relative aspect-[16/10] w-full rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+                      <Image
+                        src={card.image}
+                        alt={card.title}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 50vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Verified Cars</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">100-point certified inspection.</p>
-            </motion.div>
-
-            {/* CARD 2 (02) - Top Right */}
-            <motion.div variants={scaleIn} whileHover={{ scale: 1.02 }} className="w-[85vw] sm:w-auto shrink-0 snap-center sm:snap-none bg-white dark:bg-[#1a0e2e] border border-gray-200 dark:border-white/10 dark:hover:border-purple-500/40 dark:hover:bg-purple-500/10 rounded-[2rem] p-6 sm:p-8 relative shadow-lg dark:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-300 group">
-              {/* Inward Left Cutout */}
-              <div className="hidden sm:block absolute top-1/2 -left-[17px] w-[34px] h-[34px] bg-[#0f0f1e] rotate-45 transform -translate-y-1/2 z-20 border-t border-r border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
-              {/* Outward Bottom Arrow */}
-              <div className="hidden sm:block absolute -bottom-[16px] left-1/2 w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-x-1/2 z-30 border-r border-b border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
-
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">02</h3>
-                <div className="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-300"><IconTag size={24} /></div>
-              </div>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Transparent Pricing</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">Zero hidden charges.</p>
-            </motion.div>
-
-            {/* CARD 4 (04) - Bottom Left */}
-            <motion.div variants={scaleIn} whileHover={{ scale: 1.02 }} className="w-[85vw] sm:w-auto shrink-0 snap-center sm:snap-none bg-white dark:bg-[#1a0e2e] border border-gray-200 dark:border-white/10 dark:hover:border-purple-500/40 dark:hover:bg-purple-500/10 rounded-[2rem] p-6 sm:p-8 relative shadow-lg dark:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-300 group order-4 sm:order-3">
-              {/* Inward Right Cutout */}
-              <div className="hidden sm:block absolute top-1/2 -right-[17px] w-[34px] h-[34px] bg-[#0f0f1e] rotate-45 transform -translate-y-1/2 z-20 border-b border-l border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
-
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">04</h3>
-                <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-300"><IconAward size={24} /></div>
-              </div>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Extended Warranty</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">Up to 2 years gold cover.</p>
-            </motion.div>
-
-            {/* CARD 3 (03) - Bottom Right */}
-            <motion.div variants={scaleIn} whileHover={{ scale: 1.02 }} className="w-[85vw] sm:w-auto shrink-0 snap-center sm:snap-none bg-white dark:bg-[#1a0e2e] border border-gray-200 dark:border-white/10 dark:hover:border-purple-500/40 dark:hover:bg-purple-500/10 rounded-[2rem] p-6 sm:p-8 relative shadow-lg dark:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-300 group order-3 sm:order-4">
-              {/* Inward Top Cutout */}
-              <div className="hidden sm:block absolute -top-[17px] left-1/2 w-[34px] h-[34px] bg-[#0f0f1e] rotate-45 transform -translate-x-1/2 z-20 border-r border-b border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
-              {/* Outward Left Arrow */}
-              <div className="hidden sm:block absolute top-1/2 -left-[16px] w-8 h-8 bg-white dark:bg-[#1a0e2e] rotate-45 transform -translate-y-1/2 z-30 border-b border-l border-gray-200 dark:border-white/10 rounded-[4px] transition-colors"></div>
-
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-['Outfit'] font-bold text-4xl text-purple-600 dark:text-white transition-colors">03</h3>
-                <div className="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-300"><IconFileCheck size={24} /></div>
-              </div>
-              <h4 className="font-['Outfit'] font-bold text-xl text-black dark:text-white mb-2 transition-colors">Full Documentation</h4>
-              <div className="w-12 border-b-2 border-dashed border-gray-300 dark:border-white/20 mb-3 transition-colors"></div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 font-['Inter'] transition-colors">RC, Insurance &amp; NOC handled.</p>
-            </motion.div>
-
-          </motion.div>
-
+            );
+          })}
         </div>
       </div>
     </section>

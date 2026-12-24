@@ -71,14 +71,16 @@ api.interceptors.response.use(
       }
     }
 
-    // Handle network errors
+    // Handle network errors without hijacking the UI with Next.js dev overlays
     if (!error.response && !axios.isCancel(error) && error.name !== 'CanceledError' && error.code !== 'ERR_CANCELED') {
-      console.error('Network error — check your connection');
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`API unreachable (${API_URL}) — showing fallback UI`);
+      }
     }
 
     // Handle timeout
     if (error.code === 'ECONNABORTED') {
-      console.error('Request timeout');
+      console.warn('Request timeout');
     }
 
     return Promise.reject(error);

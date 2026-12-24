@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown, ArrowUpRight, Star, Pause, Play, ShieldCheck } from 'lucide-react';
+import MagneticButton from './kinetic/MagneticButton';
+import { EASE_ATELIER } from '@/lib/animations';
 
-/* ─────────────────────────────────────────────
-   Animated counter for micro-stat numbers
-   ───────────────────────────────────────────── */
 function AnimatedNumber({ target, suffix = '' }) {
   const [count, setCount] = useState(0);
   const ref = useRef(null);
@@ -18,15 +20,16 @@ function AnimatedNumber({ target, suffix = '' }) {
       ([entry]) => {
         if (entry.isIntersecting && !started.current) {
           started.current = true;
-          const duration = 2000;
-          const steps = 60;
-          const inc = target / steps;
-          let cur = 0;
-          const timer = setInterval(() => {
-            cur += inc;
-            if (cur >= target) { setCount(target); clearInterval(timer); }
-            else setCount(Math.floor(cur));
-          }, duration / steps);
+          const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (prefersReduced) { setCount(target); return; }
+          const duration = 1400;
+          const start = performance.now();
+          const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            setCount(Math.round((1 - Math.pow(1 - p, 3)) * target));
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
         }
       },
       { threshold: 0.3 }
@@ -36,380 +39,195 @@ function AnimatedNumber({ target, suffix = '' }) {
   }, [target]);
 
   return (
-    <span ref={ref}>
-      {count}<span className="text-purple-400">{suffix}</span>
+    <span ref={ref} className="tabular-nums">
+      {count.toLocaleString('en-IN')}
+      <span className="text-[#a78bfa]">{suffix}</span>
     </span>
   );
 }
 
-/* ─────────────────────────────────────────────
-   Star icon (inline SVG for amber stars)
-   ───────────────────────────────────────────── */
-function StarIcon({ size = 14 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className="text-amber-400">
-      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-    </svg>
-  );
-}
+const TICKER_ITEMS = [
+  { name: 'Rahul D.', action: 'drove home a Hyundai Creta' },
+  { name: 'Priya S.', action: 'sold her Swift in 29 minutes' },
+  { name: 'Amit P.', action: 'upgraded to a Toyota Fortuner' },
+  { name: 'Neha M.', action: 'found her first family car' },
+  { name: 'Vikram T.', action: 'exchanged his Hyundai i20' },
+  { name: 'Sneha K.', action: 'picked up a Honda City' },
+];
 
-/* ─────────────────────────────────────────────
-   Verified check icon
-   ───────────────────────────────────────────── */
-function VerifiedIcon() {
-  return (
-    <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center mx-auto mb-2">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    </div>
-  );
-}
-
-/* ═════════════════════════════════════════════
-   ABOUT HERO — "THE WALL OF TRUST"
-   ═════════════════════════════════════════════ */
 export default function AboutHero() {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 100);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  /* Ticker content */
-  const tickerItems = [
-    { name: 'Rahul D.', action: 'bought a Hyundai Creta' },
-    { name: 'Priya S.', action: 'sold her Swift' },
-    { name: 'Amit P.', action: 'upgraded to Fortuner' },
-    { name: 'Neha M.', action: 'found her first car here' },
-    { name: 'Vikram T.', action: 'exchanged his i20' },
-    { name: 'Sneha K.', action: 'bought a Honda City' },
-  ];
+  const [tickerPaused, setTickerPaused] = useState(false);
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  });
+  const imgY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
+  const imgScale = useTransform(scrollYProgress, [0, 1], [1.0, 1.09]);
+  const textY = useTransform(scrollYProgress, [0, 1], ['0%', '-10%']);
 
   return (
     <section
-      id="about-hero"
-      className="relative w-full overflow-hidden"
-      style={{ minHeight: '100vh', background: '#0a0a12' }}
+      ref={ref}
+      className="relative w-full min-h-[96svh] flex flex-col justify-between bg-[#08080a] text-[#f4f1ea] overflow-hidden pt-28 md:pt-36"
     >
-      {/* ══════════════ BACKGROUND LAYER (z-0) ══════════════ */}
-
-      {/* Blueprint grid overlay */}
       <div
-        className="absolute inset-0 blueprint-grid hero-enter-grid"
-        style={{ zIndex: 0 }}
         aria-hidden="true"
-      />
-
-      {/* "TRUSTED" watermark */}
-      <div
-        className="absolute inset-0 flex items-center justify-center hero-enter-grid"
-        style={{ zIndex: 0 }}
-        aria-hidden="true"
-      >
-        <span className="trust-watermark">TRUSTED</span>
-      </div>
-
-      {/* Purple glow orb — top-right */}
-      <div
-        className="absolute hero-enter-orb animate-orb-breathe"
+        className="pointer-events-none absolute inset-0"
         style={{
-          top: '-100px',
-          right: '-100px',
-          width: '600px',
-          height: '600px',
-          background: 'radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%)',
-          borderRadius: '50%',
-          zIndex: 0,
-          filter: 'blur(40px)',
+          background:
+            'radial-gradient(50% 45% at 75% 20%, rgba(124,58,237,0.22), transparent 65%), radial-gradient(45% 40% at 15% 80%, rgba(167,139,250,0.14), transparent 65%)',
         }}
-        aria-hidden="true"
       />
 
-      {/* Purple glow orb — bottom-left */}
-      <div
-        className="absolute hero-enter-orb animate-orb-breathe"
-        style={{
-          bottom: '-80px',
-          left: '-80px',
-          width: '400px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(124,58,237,0.05) 0%, transparent 70%)',
-          borderRadius: '50%',
-          zIndex: 0,
-          filter: 'blur(30px)',
-          animationDelay: '3s',
-        }}
-        aria-hidden="true"
-      />
+      <div className="relative z-10 max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-10 md:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <motion.div style={{ y: textY }} className="lg:col-span-6 space-y-7 will-change-transform">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: EASE_ATELIER }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#a78bfa]/35 bg-white/[0.04] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#c4b5fd]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#a78bfa] animate-atelier-pulse" />
+              Established 2020 · Varachha, Surat
+            </motion.div>
 
-      {/* ══════════════ FOREGROUND CONTENT (z-10) ══════════════ */}
-      <div
-        className="relative flex items-center"
-        style={{ zIndex: 10, minHeight: '100vh', paddingTop: '60px', paddingBottom: '140px' }}
-      >
-        <div className="max-w-6xl mx-auto px-6 w-full">
-          <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-8">
+            <motion.h1
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.08, ease: EASE_ATELIER }}
+              className="text-4xl sm:text-5xl md:text-6xl lg:text-[72px] font-semibold tracking-[-0.038em] leading-[1.01]"
+            >
+              We don&apos;t just sell cars. We build{' '}
+              <span className="font-editorial italic font-normal text-[#c4b5fd]">
+                trust.
+              </span>
+            </motion.h1>
 
-            {/* ━━━━━━━━━━━ LEFT COLUMN (55%) — TEXT ━━━━━━━━━━━ */}
-            <div className="lg:w-[55%] w-full text-center lg:text-left">
+            <motion.p
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.18, ease: EASE_ATELIER }}
+              className="text-[15px] sm:text-[17px] leading-relaxed text-[#f4f1ea]/72 max-w-lg"
+            >
+              Over 3,600 families across Surat have trusted Hariram Motors with one of their most important purchases — guided by honest pricing, thorough inspections, and human warmth.
+            </motion.p>
 
-              {/* Animated entry tag / pill badge */}
-              <div className="hero-enter-badge flex justify-center lg:justify-start mb-8">
-                <div
-                  className="inline-flex items-center gap-2.5 rounded-full px-4 py-1.5"
-                  style={{
-                    background: 'rgba(124,58,237,0.12)',
-                    border: '1px solid rgba(124,58,237,0.3)',
-                  }}
-                >
-                  {/* Live pulse dot */}
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inset-0 rounded-full bg-green-400 animate-live-pulse" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400" />
-                  </span>
-                  <span className="text-purple-400 text-sm font-medium font-['Inter']">
-                    Surat&apos;s Most Trusted Since 2020
-                  </span>
+            <div className="grid grid-cols-3 gap-6 pt-6 border-t border-white/12 max-w-lg">
+              <div>
+                <div className="text-2xl sm:text-3xl font-semibold leading-none">
+                  <AnimatedNumber target={3600} suffix="+" />
                 </div>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+                  Happy Families
+                </p>
               </div>
-
-              {/* Main heading */}
-              <h1 className="font-['Outfit'] font-bold leading-[1.08] tracking-[-0.02em] mb-6"
-                style={{ fontSize: 'clamp(32px, 4.2vw, 54px)' }}
-              >
-                <span className="hero-enter-h1-1 block text-white whitespace-nowrap">We Don&apos;t Just Sell Cars.</span>
-                <span className="hero-enter-h1-2 block text-white">We Build <span className="text-trust-gradient">Trust.</span></span>
-              </h1>
-
-              {/* Sub-headline */}
-              <p
-                className="hero-enter-sub font-['Inter'] text-[#a0a0b8] leading-8 max-w-md mx-auto lg:mx-0 mt-6"
-                style={{ fontSize: '18px' }}
-              >
-                Over a decade, 3600+ families in Surat have trusted us
-                with one of the biggest decisions of their lives.
-                That responsibility drives everything we do.
-              </p>
-
-              {/* Micro stats row */}
-              <div className="hero-enter-stats flex items-center justify-center lg:justify-start gap-0 mt-10">
-                {/* Stat 1 */}
-                <div className="flex flex-col items-center lg:items-start px-5 first:pl-0">
-                  <span className="font-['Outfit'] font-bold text-[28px] text-white leading-none">
-                    <AnimatedNumber target={3600} suffix="+" />
-                  </span>
-                  <span className="font-['Inter'] text-[12px] text-[#6b6b80] uppercase tracking-wider mt-1">
-                    Happy Customers
-                  </span>
+              <div>
+                <div className="text-2xl sm:text-3xl font-semibold leading-none">
+                  <AnimatedNumber target={150} suffix="+" />
                 </div>
-                {/* Separator */}
-                <div className="h-8 w-px self-center" style={{ background: 'rgba(255,255,255,0.1)' }} />
-                {/* Stat 2 */}
-                <div className="flex flex-col items-center lg:items-start px-5">
-                  <span className="font-['Outfit'] font-bold text-[28px] text-white leading-none">
-                    <AnimatedNumber target={150} suffix="+" />
-                  </span>
-                  <span className="font-['Inter'] text-[12px] text-[#6b6b80] uppercase tracking-wider mt-1">
-                    Cars in Stock
-                  </span>
-                </div>
-                {/* Separator */}
-                <div className="h-8 w-px self-center" style={{ background: 'rgba(255,255,255,0.1)' }} />
-                {/* Stat 3 */}
-                <div className="flex flex-col items-center lg:items-start px-5">
-                  <span className="font-['Outfit'] font-bold text-[28px] text-white leading-none">
-                    <AnimatedNumber target={10} suffix="+" />
-                  </span>
-                  <span className="font-['Inter'] text-[12px] text-[#6b6b80] uppercase tracking-wider mt-1">
-                    Years of Trust
-                  </span>
-                </div>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+                  In Stock
+                </p>
               </div>
+              <div>
+                <div className="text-2xl sm:text-3xl font-semibold leading-none">
+                  <AnimatedNumber target={10} suffix="+" />
+                </div>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
+                  Years Exp.
+                </p>
+              </div>
+            </div>
 
-              {/* CTA row */}
-              <div className="hero-enter-cta flex flex-col sm:flex-row gap-4 mt-8 justify-center lg:justify-start">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <MagneticButton>
                 <a
                   href="#our-story"
-                  className="inline-flex items-center justify-center gap-2 bg-purple-600 text-white rounded-xl px-7 py-3.5 font-['Inter'] font-semibold text-[15px] transition-all duration-300 hover:bg-purple-700 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(124,58,237,0.35)]"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[#7c3aed] px-6 text-sm font-semibold text-white hover:bg-[#6d28d9] transition-colors"
                 >
-                  Explore Our Story ↓
+                  Explore Our Story
+                  <ArrowDown className="h-4 w-4" />
                 </a>
-                <a
+              </MagneticButton>
+              <MagneticButton>
+                <Link
                   href="/catalog"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 font-['Inter'] font-semibold text-[15px] text-white transition-all duration-300 hover:text-purple-300"
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = 'rgba(124,58,237,0.5)'}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.15)'}
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-white/20 px-6 text-sm font-medium text-[#f4f1ea] hover:border-[#a78bfa]/70 hover:text-[#c4b5fd] transition-colors"
                 >
-                  View Inventory →
-                </a>
-              </div>
+                  View Collection
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </MagneticButton>
             </div>
+          </motion.div>
 
-            {/* ━━━━━━━━━━━ RIGHT COLUMN (45%) — VISUAL ━━━━━━━━━━━ */}
-            <div className="lg:w-[45%] w-full mt-12 lg:mt-0 mb-16 lg:mb-0 relative z-10">
-              <div className="relative" style={{ maxWidth: '520px', margin: '0 auto' }}>
-
-                {/* Dashed decorative border behind card */}
-                <div
-                  className="absolute inset-0 rounded-3xl"
-                  style={{
-                    border: '2px dashed rgba(124,58,237,0.2)',
-                    transform: 'translate(12px, 12px)',
-                    zIndex: 0,
-                  }}
-                  aria-hidden="true"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, delay: 0.15, ease: EASE_ATELIER }}
+            className="lg:col-span-6"
+          >
+            <div className="relative rounded-3xl overflow-hidden border border-white/12 bg-[#111116] aspect-[4/3]">
+              <motion.div style={{ y: imgY, scale: imgScale }} className="absolute inset-0 will-change-transform">
+                <Image
+                  src="/hero_bg_real.jpg"
+                  alt="Hariram Motors physical showroom exterior in Surat"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
                 />
+              </motion.div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
 
-                {/* Main showroom card */}
-                <div
-                  className="hero-enter-card relative overflow-hidden rounded-3xl"
-                  style={{
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.10)',
-                    backdropFilter: 'blur(20px)',
-                    transform: 'rotate(2deg)',
-                    aspectRatio: '4/3',
-                    zIndex: 1,
-                  }}
-                >
-                  <Image
-                    src="/hero_bg_real.jpg"
-                    alt="Hariram Motors Showroom — Verified used car dealership in Surat"
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                    priority
-                  />
-                  {/* Gradient overlay at bottom */}
-                  <div
-                    className="absolute inset-x-0 bottom-0 h-1/2"
-                    style={{
-                      background: 'linear-gradient(to top, rgba(10,10,18,0.85), transparent)',
-                    }}
-                  />
-                  {/* Info strip over gradient */}
-                  <div className="absolute bottom-0 left-0 right-0 px-5 pb-4 flex items-end justify-between">
-                    <div>
-                      <div className="text-white font-bold text-[15px] font-['Outfit']">
-                        Hariram Motors Showroom
-                      </div>
-                      <div className="text-[#a0a0b8] text-xs mt-1 font-['Inter']">
-                        Varachha, Surat — Est. 2020
-                      </div>
-                    </div>
-
-                  </div>
+              <div className="absolute inset-x-0 bottom-0 p-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c4b5fd] mb-1">
+                    Flagship Showroom
+                  </p>
+                  <p className="text-lg font-semibold text-[#f4f1ea]">
+                    Simada Canal · Varachha, Surat
+                  </p>
                 </div>
-
-                {/* ── Floating Card 1: Google Rating (top-left) ── */}
-                <div
-                  className="hero-enter-float1 animate-float-card absolute -top-12 -left-2 sm:-top-16 sm:-left-8"
-                  style={{
-                    width: '180px',
-                    zIndex: 5,
-                  }}
-                >
-                  <div
-                    className="rounded-2xl p-4"
-                    style={{
-                      background: 'rgba(255,255,255,0.06)',
-                      backdropFilter: 'blur(40px)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
-                    }}
-                  >
-                    <div className="flex items-center gap-2">
-                      <StarIcon size={16} />
-                      <span className="text-white font-bold text-sm font-['Outfit']">4.3 Rating</span>
-                    </div>
-                    <div className="text-slate-300 text-xs mt-1 font-['Inter']">
-                      from 3600+ Google reviews
-                    </div>
-                    <div className="flex items-center gap-1 mt-2">
-                      <StarIcon size={12} />
-                      <StarIcon size={12} />
-                      <StarIcon size={12} />
-                      <StarIcon size={12} />
-                      <StarIcon size={12} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Floating Card 2: 100% Verified (bottom-right) ── */}
-                <div
-                  className="hero-enter-float2 animate-float-card-delayed absolute -bottom-16 -right-2 sm:-bottom-20 sm:-right-6"
-                  style={{
-                    width: '160px',
-                    zIndex: 5,
-                  }}
-                >
-                  <div
-                    className="rounded-2xl p-4 text-center"
-                    style={{
-                      background: 'rgba(255,255,255,0.06)',
-                      backdropFilter: 'blur(40px)',
-                      border: '1px solid rgba(255,255,255,0.12)',
-                      boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
-                    }}
-                  >
-                    <VerifiedIcon />
-                    <div className="text-white font-bold text-sm font-['Outfit']">100% Verified</div>
-                    <div className="text-slate-300 text-xs font-['Inter']">Every car inspected</div>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-[#f4f1ea] tabular-nums">
+                    <Star className="h-3.5 w-3.5 fill-[#a78bfa] text-[#a78bfa]" />
+                    4.3 Google
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-[#f4f1ea]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#34d399]" />
+                    Verified
+                  </span>
                 </div>
               </div>
             </div>
-
-          </div>
+          </motion.div>
         </div>
       </div>
 
+      {/* Pauseable Social Proof Strip */}
+      <div className="relative z-10 border-t border-white/10 bg-white/[0.02] flex items-center">
+        <button
+          type="button"
+          onClick={() => setTickerPaused((p) => !p)}
+          aria-label={tickerPaused ? 'Resume customer marquee' : 'Pause customer marquee'}
+          className="relative z-20 shrink-0 inline-flex h-12 w-12 items-center justify-center border-r border-white/10 bg-[#08080a] text-white/65 hover:text-[#c4b5fd] transition-colors cursor-pointer"
+        >
+          {tickerPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+        </button>
 
-
-
-      {/* ══════════════ SOCIAL PROOF TICKER ══════════════ */}
-      <div
-        className="hero-enter-ticker absolute bottom-0 left-0 right-0"
-        style={{
-          zIndex: 15,
-          borderTop: '1px solid rgba(255,255,255,0.06)',
-          background: 'rgba(255,255,255,0.02)',
-        }}
-      >
-        <div className="relative overflow-hidden py-5">
-          {/* Left fade edge */}
+        <div className="group/marquee relative flex-1 overflow-hidden py-3.5">
           <div
-            className="absolute left-0 top-0 bottom-0 w-[120px] pointer-events-none"
-            style={{
-              background: 'linear-gradient(to right, #0a0a12, transparent)',
-              zIndex: 2,
-            }}
-          />
-          {/* Right fade edge */}
-          <div
-            className="absolute right-0 top-0 bottom-0 w-[120px] pointer-events-none"
-            style={{
-              background: 'linear-gradient(to left, #0a0a12, transparent)',
-              zIndex: 2,
-            }}
-          />
-
-          {/* Scrolling ticker content — duplicated for seamless loop */}
-          <div className="animate-ticker flex whitespace-nowrap" style={{ width: 'max-content' }}>
-            {[...tickerItems, ...tickerItems, ...tickerItems, ...tickerItems].map((item, i) => (
-              <span key={i} className="inline-flex items-center">
-                <span className="text-amber-400 mr-1.5">⭐</span>
-                <span className="text-[#6b6b80] text-sm font-['Inter']">
-                  {item.name} {item.action}
-                </span>
-                <span className="text-purple-600 mx-6">•</span>
+            data-paused={tickerPaused ? 'true' : 'false'}
+            className="animate-atelier-marquee flex whitespace-nowrap w-max"
+          >
+            {[...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
+              <span key={i} className="inline-flex items-center text-xs text-white/60">
+                <span className="mx-5 h-1 w-1 rounded-full bg-[#a78bfa]" aria-hidden="true" />
+                <strong className="font-medium text-[#f4f1ea] mr-1.5">{item.name}</strong>
+                {item.action}
               </span>
             ))}
           </div>

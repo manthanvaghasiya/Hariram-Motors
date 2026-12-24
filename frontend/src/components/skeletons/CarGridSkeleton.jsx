@@ -1,15 +1,19 @@
-import React from 'react';
-
 export default function CarGridSkeleton() {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 md:gap-6">
       {[...Array(8)].map((_, i) => (
-        <div key={i} className="bg-gray-50 dark:bg-[#12121f] border border-gray-200 dark:border-white/10 rounded-2xl overflow-hidden animate-pulse transition-colors duration-500">
-          <div className="aspect-[4/3] bg-gray-200 dark:bg-white/5 transition-colors" />
-          <div className="p-4 space-y-3">
-            <div className="h-6 bg-gray-200 dark:bg-white/5 rounded w-3/4 transition-colors" />
-            <div className="h-4 bg-gray-200 dark:bg-white/5 rounded w-full transition-colors" />
-            <div className="h-10 bg-gray-200 dark:bg-white/5 rounded w-full mt-4 transition-colors" />
+        <div
+          key={i}
+          className="overflow-hidden rounded-2xl border border-line bg-surface-elevated animate-pulse"
+        >
+          <div className="aspect-[3/4] bg-surface-subtle" />
+          <div className="p-4 md:p-5 space-y-3">
+            <div className="h-4 w-3/4 rounded-full bg-surface-subtle" />
+            <div className="h-3 w-1/2 rounded-full bg-surface-subtle" />
+            <div className="pt-3 border-t border-line flex items-center justify-between">
+              <div className="h-5 w-24 rounded-full bg-surface-subtle" />
+            </div>
+            <div className="h-9 w-full rounded-full bg-surface-subtle" />
           </div>
         </div>
       ))}

@@ -1,29 +1,44 @@
-import { Inter, Outfit } from 'next/font/google';
+import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import AppLayoutWrapper from '@/components/AppLayoutWrapper';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Toaster } from 'react-hot-toast';
+import SmoothScrollProvider from '@/components/SmoothScrollProvider';
+import { Toaster as HotToaster } from 'react-hot-toast';
+import { Toaster as SonnerToaster } from 'sonner';
 import PwaInstallPrompt from '@/components/client/PwaInstallPrompt';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import ClientTracker from '@/components/ClientTracker';
 
-const inter = Inter({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-  preload: true,
-});
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  variable: '--font-outfit',
+  variable: '--font-jakarta',
   display: 'swap',
   preload: true,
   weight: ['400', '500', '600', '700', '800'],
 });
 
+const instrument = Instrument_Serif({
+  subsets: ['latin'],
+  variable: '--font-instrument',
+  display: 'swap',
+  preload: true,
+  weight: ['400'],
+  style: ['normal', 'italic'],
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+  preload: false,
+  weight: ['400', '500', '600'],
+});
+
 export const viewport = {
-  themeColor: '#000000',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#08070d' },
+  ],
 };
 
 export const metadata = {
@@ -38,7 +53,8 @@ export const metadata = {
     default: 'Hariram Motors | Used & pre-owned cars in Surat',
     template: '%s | Hariram Motors',
   },
-  description: 'Browse 150+ certified used & pre-owned cars in Surat. Transparent pricing, full documentation, trusted since 2020. Hariram Motors, Varachha.',
+  description:
+    'Browse 150+ certified used & pre-owned cars in Surat. Transparent pricing, full documentation, trusted since 2020. Hariram Motors, Varachha.',
   keywords: [
     'hariram motor',
     'hariram motors',
@@ -54,43 +70,26 @@ export const metadata = {
     'car dealership surat',
     'varachha used cars',
     'certified pre-owned surat',
-
-    // Brand & Local Dealership Searches
     'Hariram Cars Surat',
     'Hariram Motor second hand cars',
     'Best used car dealer in Surat',
     'Top pre-owned car showroom in Surat',
     'Buy used cars in Varachha Surat',
     'Used car showroom near me',
-
-    // High-Volume General Intent Searches
     'Second hand cars in Surat',
     'Used cars for sale in Surat',
     'Pre-owned cars near me',
     'Certified second hand cars in Surat',
-    'Certified second hand cars',
-
-    // Budget & Finance Specific Searches
     'Used cars under 3 lakhs in Surat',
     'Used cars under 5 lakhs in Surat',
     'Second hand cars under 5 lakhs in Surat',
-    'Cheapest second hand cars in Surat',
     'Used cars on loan in Surat',
-    'Second hand cars on loan',
     'Second hand cars with EMI options Surat',
-    'Second hand cars on EMI',
-
-    // Fuel & Transmission Specific Searches
     'Second hand CNG cars in Surat',
     'Used automatic cars for sale Surat',
     'Second hand diesel SUV in Surat',
-
-    // Model-Specific Searches
     'Buy used Hyundai Creta in Surat',
     'Second hand Maruti Swift for sale Surat',
-    'Buy used Maruti Swift Surat',
-
-    // Broad Reach
     'Top used car dealers in Gujarat',
     'Sell my car in Surat',
   ],
@@ -104,11 +103,13 @@ export const metadata = {
     url: 'https://www.hariramcars.com/',
     siteName: 'Hariram Motors',
     title: 'Hariram Motors | Used & pre-owned cars in Surat',
-    description: 'Surat\'s most trusted destination for used & pre-owned cars.',
-    images: [{
-      url: '/logo-512.jpg',
-      alt: 'Hariram Motors — Verified Cars in Surat',
-    }],
+    description: "Surat's most trusted destination for used & pre-owned cars.",
+    images: [
+      {
+        url: '/logo-512.jpg',
+        alt: 'Hariram Motors — Verified Cars in Surat',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
@@ -147,8 +148,13 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${instrument.variable} ${jetbrains.variable}`}
+      suppressHydrationWarning
+    >
       <head>
+        <meta name="color-scheme" content="dark light" />
         <link rel="preconnect" href="https://pub-a9d1044a70e94eda8754293b52dfe920.r2.dev" />
         <link rel="dns-prefetch" href="https://pub-a9d1044a70e94eda8754293b52dfe920.r2.dev" />
         <link rel="preconnect" href="https://haririamcars.onrender.com" />
@@ -163,140 +169,166 @@ export default function RootLayout({ children }) {
                 e.preventDefault();
                 window.globalDeferredPrompt = e;
               });
-            `
+            `,
           }}
         />
-
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify([
               {
-                "@context": "https://schema.org",
-                "@type": "Organization",
-                "@id": "https://www.hariramcars.com/#organization",
-                "name": "Hariram Motors",
-                "alternateName": ["Hariram Cars", "Hariram Motor"],
-                "url": "https://www.hariramcars.com/",
-                "logo": {
-                  "@type": "ImageObject",
-                  "url": "https://www.hariramcars.com/logo.jpeg"
+                '@context': 'https://schema.org',
+                '@type': 'Organization',
+                '@id': 'https://www.hariramcars.com/#organization',
+                name: 'Hariram Motors',
+                alternateName: ['Hariram Cars', 'Hariram Motor'],
+                url: 'https://www.hariramcars.com/',
+                logo: {
+                  '@type': 'ImageObject',
+                  url: 'https://www.hariramcars.com/logo.jpeg',
                 },
-                "contactPoint": {
-                  "@type": "ContactPoint",
-                  "telephone": "+919898558222",
-                  "contactType": "sales"
+                contactPoint: {
+                  '@type': 'ContactPoint',
+                  telephone: '+919898558222',
+                  contactType: 'sales',
                 },
-                "sameAs": [
-                  "https://www.instagram.com/hariram_motors?igsh=MTljZmdmOXFvbHRncQ%3D%3D&utm_source=qr",
-                  "https://www.facebook.com/share/192ndW3BAW/?mibextid=wwXIfr",
-                  "https://youtube.com/@harirammotors?si=QgG9YbGyDO2HbCGS"
-                ]
+                sameAs: [
+                  'https://www.instagram.com/hariram_motors?igsh=MTljZmdmOXFvbHRncQ%3D%3D&utm_source=qr',
+                  'https://www.facebook.com/share/192ndW3BAW/?mibextid=wwXIfr',
+                  'https://youtube.com/@harirammotors?si=QgG9YbGyDO2HbCGS',
+                ],
               },
               {
-                "@context": "https://schema.org",
-                "@type": "AutoDealer",
-                "@id": "https://www.hariramcars.com/#localbusiness",
-                "name": "Hariram Motors",
-                "alternateName": ["Hariram Cars", "Hariram Motor"],
-                "description": "Top car dealer for second-hand motors and certified pre-owned cars in Surat, Gujarat.",
-                "url": "https://www.hariramcars.com/",
-                "telephone": "+919898558222",
-                "email": "hariramcars@gmail.com",
-                "foundingDate": "2020",
-                "priceRange": "₹₹",
-                "address": {
-                  "@type": "PostalAddress",
-                  "streetAddress": "Simada to, Canal, BRTS Rd, near Setubandh Hills",
-                  "addressLocality": "Surat",
-                  "addressRegion": "Gujarat",
-                  "postalCode": "395006",
-                  "addressCountry": "IN"
+                '@context': 'https://schema.org',
+                '@type': 'AutoDealer',
+                '@id': 'https://www.hariramcars.com/#localbusiness',
+                name: 'Hariram Motors',
+                alternateName: ['Hariram Cars', 'Hariram Motor'],
+                description:
+                  'Top car dealer for second-hand motors and certified pre-owned cars in Surat, Gujarat.',
+                url: 'https://www.hariramcars.com/',
+                telephone: '+919898558222',
+                email: 'hariramcars@gmail.com',
+                foundingDate: '2020',
+                priceRange: '₹₹',
+                address: {
+                  '@type': 'PostalAddress',
+                  streetAddress: 'Simada to, Canal, BRTS Rd, near Setubandh Hills',
+                  addressLocality: 'Surat',
+                  addressRegion: 'Gujarat',
+                  postalCode: '395006',
+                  addressCountry: 'IN',
                 },
-                "geo": {
-                  "@type": "GeoCoordinates",
-                  "latitude": "21.2091",
-                  "longitude": "72.8873"
+                geo: {
+                  '@type': 'GeoCoordinates',
+                  latitude: '21.2091',
+                  longitude: '72.8873',
                 },
-                "openingHoursSpecification": [
+                openingHoursSpecification: [
                   {
-                    "@type": "OpeningHoursSpecification",
-                    "dayOfWeek": [
-                      "Monday", "Tuesday", "Wednesday",
-                      "Thursday", "Friday", "Saturday", "Sunday"
+                    '@type': 'OpeningHoursSpecification',
+                    dayOfWeek: [
+                      'Monday',
+                      'Tuesday',
+                      'Wednesday',
+                      'Thursday',
+                      'Friday',
+                      'Saturday',
+                      'Sunday',
                     ],
-                    "opens": "09:30",
-                    "closes": "20:00"
-                  }
+                    opens: '09:30',
+                    closes: '20:00',
+                  },
                 ],
-                "areaServed": [
-                  { "@type": "City", "name": "Surat" },
-                  { "@type": "Place", "name": "Simada, Surat" },
-                  { "@type": "Place", "name": "Varachha, Surat" },
-                  { "@type": "Place", "name": "Adajan, Surat" },
-                  { "@type": "Place", "name": "Vesu, Surat" },
-                  { "@type": "City", "name": "Navsari" },
-                  { "@type": "City", "name": "Bharuch" }
+                areaServed: [
+                  { '@type': 'City', name: 'Surat' },
+                  { '@type': 'Place', name: 'Simada, Surat' },
+                  { '@type': 'Place', name: 'Varachha, Surat' },
+                  { '@type': 'Place', name: 'Adajan, Surat' },
+                  { '@type': 'Place', name: 'Vesu, Surat' },
+                  { '@type': 'City', name: 'Navsari' },
+                  { '@type': 'City', name: 'Bharuch' },
                 ],
-                "hasOfferCatalog": {
-                  "@type": "OfferCatalog",
-                  "name": "Hariram Motors Services & Inventory",
-                  "itemListElement": [
+                hasOfferCatalog: {
+                  '@type': 'OfferCatalog',
+                  name: 'Hariram Motors Services & Inventory',
+                  itemListElement: [
                     {
-                      "@type": "Offer",
-                      "itemOffered": {
-                        "@type": "Service",
-                        "name": "Certified Pre-Owned Cars in Surat",
-                        "url": "https://www.hariramcars.com/catalog"
-                      }
+                      '@type': 'Offer',
+                      itemOffered: {
+                        '@type': 'Service',
+                        name: 'Certified Pre-Owned Cars in Surat',
+                        url: 'https://www.hariramcars.com/catalog',
+                      },
                     },
                     {
-                      "@type": "Offer",
-                      "itemOffered": {
-                        "@type": "Service",
-                        "name": "Sell Your Car Now in 29 Minutes",
-                        "url": "https://www.hariramcars.com/sell-your-car"
-                      }
+                      '@type': 'Offer',
+                      itemOffered: {
+                        '@type': 'Service',
+                        name: 'Sell Your Car Now in 29 Minutes',
+                        url: 'https://www.hariramcars.com/sell-your-car',
+                      },
                     },
                     {
-                      "@type": "Offer",
-                      "itemOffered": {
-                        "@type": "Service",
-                        "name": "Car Insurance & Policy Renewal",
-                        "url": "https://www.hariramcars.com/insurance"
-                      }
-                    }
-                  ]
+                      '@type': 'Offer',
+                      itemOffered: {
+                        '@type': 'Service',
+                        name: 'Car Insurance & Policy Renewal',
+                        url: 'https://www.hariramcars.com/insurance',
+                      },
+                    },
+                  ],
                 },
-                "aggregateRating": {
-                  "@type": "AggregateRating",
-                  "ratingValue": "4.9",
-                  "reviewCount": "500"
-                }
-              }
-            ])
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: '4.3',
+                  reviewCount: '60',
+                },
+              },
+            ]),
           }}
         />
       </head>
-      <body className="bg-[#f5f5f7] dark:bg-background text-black dark:text-on-background font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container transition-colors duration-500" suppressHydrationWarning>
+      <body
+        className="bg-canvas text-ink font-sans antialiased transition-colors duration-300"
+        suppressHydrationWarning
+      >
         {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
           <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
         )}
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              style: {
-                background: 'var(--color-surface)',
-                color: 'var(--color-on-surface)',
-                border: '1px solid var(--color-outline)',
-                borderRadius: '12px',
-              },
-            }}
-          />
-          <PwaInstallPrompt />
-          <ClientTracker />
-          <AppLayoutWrapper>{children}</AppLayoutWrapper>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
+          <SmoothScrollProvider>
+            <HotToaster
+              position="top-right"
+              toastOptions={{
+                style: {
+                  background: 'var(--bg-elevated)',
+                  color: 'var(--fg)',
+                  border: '1px solid var(--line)',
+                  borderRadius: '14px',
+                },
+              }}
+            />
+            <SonnerToaster
+              position="bottom-right"
+              toastOptions={{
+                style: {
+                  background: 'var(--bg-elevated)',
+                  color: 'var(--fg)',
+                  border: '1px solid var(--line-strong)',
+                  borderRadius: '14px',
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '13px',
+                },
+              }}
+            />
+            <PwaInstallPrompt />
+            <ClientTracker />
+            <AppLayoutWrapper>{children}</AppLayoutWrapper>
+          </SmoothScrollProvider>
         </ThemeProvider>
       </body>
     </html>

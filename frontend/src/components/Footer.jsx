@@ -1,161 +1,242 @@
 'use client';
 
+import { useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
-import { 
-  IconBrandFacebook, 
-  IconBrandInstagram, 
-  IconBrandYoutube, 
-  IconMapPin, 
-  IconPhone, 
-  IconClock
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowUpRight, MapPin, Phone, Clock, Mail } from 'lucide-react';
+import {
+  IconBrandFacebook,
+  IconBrandInstagram,
+  IconBrandYoutube,
 } from '@tabler/icons-react';
+import MagneticButton from './kinetic/MagneticButton';
 
 export default function Footer() {
-  return (
-    <motion.footer 
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.6 }}
-      className="bg-[#05050a] text-gray-400 border-t border-white/10 pt-20 pb-8 relative z-10 overflow-hidden"
-    >
-      {/* Verified Background Accents */}
-      <div className="absolute top-0 left-1/4 w-1/2 h-px bg-gradient-to-r from-transparent via-purple-500/50 to-transparent"></div>
-      <div className="absolute -bottom-48 -left-48 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none"></div>
-      <div className="absolute -top-48 -right-48 w-96 h-96 bg-blue-600/10 rounded-full blur-[100px] pointer-events-none"></div>
+  const footerRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: footerRef,
+    offset: ['start end', 'end end'],
+  });
+  const wordY = useTransform(scrollYProgress, [0, 1], ['36%', '0%']);
+  const wordOpacity = useTransform(scrollYProgress, [0, 0.85], [0.15, 1]);
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-16">
-          
-          {/* Brand Column (Wider) */}
-          <div className="lg:col-span-4">
-            <Link className="hover:opacity-90 transition-opacity flex flex-col group mb-6" href="/">
-              <div className="relative w-56 h-14 overflow-hidden flex items-center">
-                <Image 
-                  src="/without_background_logo.png" 
-                  alt="Hariram Motors Logo" 
-                  fill 
-                  className="object-contain object-left mix-blend-lighten"
-                  sizes="224px"
+  const isOpenNow = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        const now = new Date();
+        const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+        const day = ist.getDay();
+        const weekOfMonth = Math.ceil(ist.getDate() / 7);
+        const isClosedSat = day === 6 && (weekOfMonth === 2 || weekOfMonth === 4);
+        const minutes = ist.getHours() * 60 + ist.getMinutes();
+        return !isClosedSat && minutes >= 9 * 60 + 30 && minutes <= 20 * 60;
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+
+  return (
+    <footer
+      ref={footerRef}
+      className="relative bg-surface-elevated text-ink-muted border-t border-line overflow-hidden"
+    >
+      <div
+        className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-champagne/45 to-transparent"
+        aria-hidden="true"
+      />
+
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-20 pb-8">
+        {/* Monumental Statement Row */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 pb-16 border-b border-line">
+          <div className="max-w-2xl space-y-5">
+            {isOpenNow !== null && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-muted">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isOpenNow ? 'bg-verified animate-atelier-pulse' : 'bg-ink-subtle'
+                  }`}
+                />
+                {isOpenNow ? 'Showroom Open Now · Until 8:00 PM' : 'Opens 9:30 AM · Surat'}
+              </span>
+            )}
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-[-0.04em] leading-[1.01] text-ink">
+              Let&apos;s hit the{' '}
+              <span className="font-editorial italic font-normal text-champagne-gradient">
+                road.
+              </span>
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <MagneticButton>
+              <Link
+                href="/catalog"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-champagne px-7 text-sm font-semibold text-champagne-ink hover:bg-champagne-hover transition-colors"
+              >
+                Explore Inventory
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </MagneticButton>
+            <MagneticButton>
+              <Link
+                href="/sell-your-car"
+                className="inline-flex h-12 items-center gap-2 rounded-full border border-line-strong px-6 text-sm font-medium text-ink hover:border-champagne hover:text-champagne transition-colors"
+              >
+                Sell Your Car
+              </Link>
+            </MagneticButton>
+          </div>
+        </div>
+
+        {/* Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 py-14">
+          <div className="lg:col-span-4 space-y-6">
+            <Link href="/" className="inline-block" aria-label="Hariram Motors">
+              <div className="relative w-48 h-10">
+                <Image
+                  src="/without_background_logo.png"
+                  alt="Hariram Motors"
+                  fill
+                  sizes="192px"
+                  className="object-contain object-left brand-logo-mark"
                 />
               </div>
-              <span className="text-[8px] uppercase tracking-wide text-gray-500 mt-0.5 font-medium ml-6">Drive Your Own Dreams</span>
             </Link>
-            <p className="text-sm leading-relaxed mb-8 text-gray-400 pr-4">
-              Surat&apos;s premier destination for curated luxury and certified pre-owned vehicles. Built on trust, driven by absolute quality.
+            <p className="text-sm leading-relaxed text-ink-muted max-w-sm">
+              Certified pre-owned &amp; curated luxury cars in Surat. 100+ point inspected, transparently priced, and delivered with complete RTO documentation.
             </p>
-            <div className="flex gap-4 mt-2">
-              <motion.a 
-                whileHover={{ scale: 1.15, y: -4 }} 
-                whileTap={{ scale: 0.95 }} 
-                transition={{ type: "spring", stiffness: 400, damping: 17 }} 
-                href="https://www.facebook.com/share/192ndW3BAW/?mibextid=wwXIfr" 
+            <div className="flex items-center gap-2.5">
+              <a
+                href="https://www.instagram.com/hariram_motors?igsh=MTljZmdmOXFvbHRncQ%3D%3D&utm_source=qr"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#1877F2] hover:border-[#1877F2] hover:shadow-[0_0_15px_rgba(24,119,242,0.5)] hover:text-white transition-all duration-300 text-white shadow-sm"
-                aria-label="Facebook"
-              >
-                <IconBrandFacebook size={20} stroke={1.5} />
-              </motion.a>
-              <motion.a 
-                whileHover={{ scale: 1.15, y: -4 }} 
-                whileTap={{ scale: 0.95 }} 
-                transition={{ type: "spring", stiffness: 400, damping: 17 }} 
-                href="https://www.instagram.com/hariram_motors?igsh=MTljZmdmOXFvbHRncQ%3D%3D&utm_source=qr" 
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden group hover:border-transparent hover:shadow-[0_0_15px_rgba(225,48,108,0.5)] transition-all duration-300 text-white shadow-sm"
                 aria-label="Instagram"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink-muted hover:border-champagne hover:text-champagne transition-colors"
               >
-                <div className="absolute inset-0 bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                <IconBrandInstagram size={20} stroke={1.5} className="relative z-10" />
-              </motion.a>
-              <motion.a 
-                whileHover={{ scale: 1.15, y: -4 }} 
-                whileTap={{ scale: 0.95 }} 
-                transition={{ type: "spring", stiffness: 400, damping: 17 }} 
-                href="https://youtube.com/@harirammotors?si=QgG9YbGyDO2HbCGS" 
+                <IconBrandInstagram size={18} stroke={1.6} />
+              </a>
+              <a
+                href="https://www.facebook.com/share/192ndW3BAW/?mibextid=wwXIfr"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#FF0000] hover:border-[#FF0000] hover:shadow-[0_0_15px_rgba(255,0,0,0.5)] hover:text-white transition-all duration-300 text-white shadow-sm"
-                aria-label="YouTube"
+                aria-label="Facebook"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink-muted hover:border-champagne hover:text-champagne transition-colors"
               >
-                <IconBrandYoutube size={20} stroke={1.5} />
-              </motion.a>
+                <IconBrandFacebook size={18} stroke={1.6} />
+              </a>
+              <a
+                href="https://youtube.com/@harirammotors?si=QgG9YbGyDO2HbCGS"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink-muted hover:border-champagne hover:text-champagne transition-colors"
+              >
+                <IconBrandYoutube size={18} stroke={1.6} />
+              </a>
             </div>
           </div>
 
-          {/* Quick Links & Services */}
-          <div className="lg:col-span-5 lg:col-start-5 grid grid-cols-2 gap-4 lg:gap-8 px-0 lg:px-8">
-            <div>
-              <h4 className="font-['Outfit'] text-white text-lg font-bold mb-6 tracking-wide relative inline-block">
-                Navigation
-                <span className="absolute -bottom-2 left-0 w-1/2 h-0.5 bg-purple-500 rounded-full"></span>
-              </h4>
-              <ul className="flex flex-col gap-3 text-sm">
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/" className="hover:text-white transition-colors inline-block">Home</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/catalog" className="hover:text-white transition-colors inline-block">Our Inventory</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/about" className="hover:text-white transition-colors inline-block">About Us</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/sell-your-car" className="hover:text-white transition-colors inline-block">Sell Your Car</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/contact" className="hover:text-white transition-colors inline-block">Contact</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/insurance" className="hover:text-white transition-colors inline-block">Insurance</Link></motion.div></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-['Outfit'] text-white text-lg font-bold mb-6 tracking-wide relative inline-block">
-                Services
-                <span className="absolute -bottom-2 left-0 w-1/2 h-0.5 bg-purple-500 rounded-full"></span>
-              </h4>
-              <ul className="flex flex-col gap-3 text-sm">
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/catalog" className="hover:text-white transition-colors inline-block">Buy Car</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/sell-your-car" className="hover:text-white transition-colors inline-block">Sell Car</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/sell-your-car?mode=exchange" className="hover:text-white transition-colors inline-block">Exchange Car</Link></motion.div></li>
-                <li><motion.div whileHover={{ x: 3 }} transition={{ duration: 0.15 }}><Link href="/contact" className="hover:text-white transition-colors inline-block">Test Drive Booking</Link></motion.div></li>
-              </ul>
-            </div>
+          <div className="lg:col-span-2 lg:col-start-6">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle mb-5">
+              Showroom
+            </h3>
+            <ul className="space-y-3 text-sm">
+              {[
+                { label: 'Home', href: '/' },
+                { label: 'Inventory', href: '/catalog' },
+                { label: 'About Us', href: '/about' },
+                { label: 'Contact', href: '/contact' },
+              ].map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className="hover:text-ink transition-colors">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Visit Us */}
-          <div className="lg:col-span-3 lg:col-start-10">
-            <h4 className="font-['Outfit'] text-white text-lg font-bold mb-6 tracking-wide relative inline-block">
-              Get In Touch
-              <span className="absolute -bottom-2 left-0 w-1/2 h-0.5 bg-purple-500 rounded-full"></span>
-            </h4>
-            <ul className="flex flex-col gap-5 text-sm">
-              <li className="flex items-start gap-3 group">
-                <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
-                  <IconMapPin size={16} className="text-purple-400" />
-                </div>
-                <span className="leading-relaxed mt-1 group-hover:text-white transition-colors">
-                  Simada Canal, BRTS Rd,<br />near Setubandh Hills,<br />Surat, Gujarat 395006
+          <div className="lg:col-span-2">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle mb-5">
+              Services
+            </h3>
+            <ul className="space-y-3 text-sm">
+              {[
+                { label: 'Buy Certified', href: '/catalog' },
+                { label: 'Sell in 29 Min', href: '/sell-your-car' },
+                { label: 'Car Insurance', href: '/insurance' },
+                { label: 'Extended Warranty', href: '/warranty' },
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="hover:text-ink transition-colors">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3">
+            <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-subtle mb-5">
+              Visit Us
+            </h3>
+            <ul className="space-y-3.5 text-sm">
+              <li className="flex items-start gap-3">
+                <MapPin className="h-4 w-4 text-champagne shrink-0 mt-0.5" />
+                <a
+                  href="https://maps.app.goo.gl/x78uQPe6dTPCW4uE6"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ink transition-colors leading-relaxed"
+                >
+                  Simada Canal, BRTS Rd, near Setubandh Hills, Surat 395006
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-champagne shrink-0" />
+                <a href="tel:+919898558222" className="tabular-nums hover:text-ink transition-colors">
+                  +91 98985 58222
+                </a>
+              </li>
+              <li className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-champagne shrink-0" />
+                <a href="mailto:hariramcars@gmail.com" className="hover:text-ink transition-colors">
+                  hariramcars@gmail.com
+                </a>
+              </li>
+              <li className="flex items-start gap-3">
+                <Clock className="h-4 w-4 text-champagne shrink-0 mt-0.5" />
+                <span>
+                  Mon – Sun: 9:30 AM – 8:00 PM
+                  <br />
+                  <span className="text-xs text-ink-subtle">2nd &amp; 4th Saturday Closed</span>
                 </span>
-              </li>
-              <li className="flex items-center gap-3 group">
-                <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
-                  <IconPhone size={16} className="text-purple-400" />
-                </div>
-                <span className="group-hover:text-white transition-colors">+91 98985 58222</span>
-              </li>
-              <li className="flex items-center gap-3 group">
-                <div className="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center flex-shrink-0 group-hover:bg-purple-500/20 transition-colors">
-                  <IconClock size={16} className="text-purple-400" />
-                </div>
-                <span className="group-hover:text-white transition-colors">Mon - Sat: 9:00 AM - 8:00 PM</span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 border-t border-white/10 text-sm flex flex-col md:flex-row justify-center md:justify-start items-center gap-4">
-          <p className="text-gray-500 text-center md:text-left">
-            © {new Date().getFullYear()} Hariram Motors. All rights reserved.
-          </p>
+        {/* Monumental Curtain-Reveal Display Mark */}
+        <div className="overflow-hidden border-t border-line pt-6 pb-4">
+          <motion.p
+            style={{ y: wordY, opacity: wordOpacity }}
+            className="text-center font-bold uppercase tracking-[-0.045em] leading-[0.86] text-[clamp(2.8rem,11.2vw,10.5rem)] text-ink/[0.08] select-none whitespace-nowrap will-change-transform"
+            aria-hidden="true"
+          >
+            HARIRAM MOTORS
+          </motion.p>
+        </div>
+
+        {/* Copyright */}
+        <div className="pt-4 pb-16 sm:pb-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-subtle font-mono">
+          <p>© {new Date().getFullYear()} Hariram Motors. All rights reserved.</p>
+          <p className="tracking-[0.14em] uppercase">Varachha · Surat · Gujarat</p>
         </div>
       </div>
-    </motion.footer>
+    </footer>
   );
 }

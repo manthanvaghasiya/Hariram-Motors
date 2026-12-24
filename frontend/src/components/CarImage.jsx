@@ -1,7 +1,8 @@
 'use client';
+
 import { useState } from 'react';
 import Image from 'next/image';
-import { IconCarOff } from '@tabler/icons-react';
+import { CarFront } from 'lucide-react';
 import { generateBlurPlaceholder } from '@/lib/utils';
 import imagekitLoader from '@/lib/imagekitLoader';
 
@@ -9,13 +10,12 @@ export default function CarImage({ src, alt, className, priority = false, sizes 
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  // If no source is provided at all, or if an error occurred, show the fallback UI
   if (!src || hasError) {
     return (
-      <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 shadow-inner">
-        <IconCarOff size={48} stroke={1.5} className="mb-2 opacity-60" />
-        <span className="text-sm font-semibold tracking-wide uppercase opacity-80">
-          Image Not Available
+      <div className="absolute inset-0 w-full h-full bg-surface-subtle flex flex-col items-center justify-center text-ink-subtle gap-2">
+        <CarFront className="h-9 w-9 opacity-45" strokeWidth={1.3} />
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-70">
+          Photo Pending
         </span>
       </div>
     );
@@ -23,9 +23,7 @@ export default function CarImage({ src, alt, className, priority = false, sizes 
 
   return (
     <>
-      {!isLoaded && (
-        <div className="absolute inset-0 z-10 animate-pulse bg-gray-200 dark:bg-white/10" />
-      )}
+      {!isLoaded && <div className="absolute inset-0 z-0 animate-pulse bg-surface-subtle" />}
       <Image
         loader={imagekitLoader}
         src={src}
@@ -33,7 +31,7 @@ export default function CarImage({ src, alt, className, priority = false, sizes 
         fill
         sizes={sizes}
         priority={priority}
-        loading={priority ? undefined : "lazy"}
+        loading={priority ? undefined : 'lazy'}
         placeholder="blur"
         blurDataURL={generateBlurPlaceholder()}
         onLoad={() => setIsLoaded(true)}
@@ -41,8 +39,8 @@ export default function CarImage({ src, alt, className, priority = false, sizes 
           setHasError(true);
           setIsLoaded(true);
         }}
-        className={`${className} ${
-          isLoaded ? 'opacity-100 blur-0' : 'opacity-0 blur-sm'
+        className={`${className} transition-opacity duration-500 ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
     </>

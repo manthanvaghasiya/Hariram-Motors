@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { useRef, useState, useEffect, useCallback } from 'react';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import { Volume2, VolumeX, Maximize2, Minimize2, RotateCw } from 'lucide-react';
 
 export default function ShowroomVideo() {
+  const stageRef = useRef(null);
   const containerRef = useRef(null);
   const iframeRef = useRef(null);
   const playerRef = useRef(null);
@@ -16,14 +17,23 @@ export default function ShowroomVideo() {
   const [showControls, setShowControls] = useState(true);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
-  // 1. Measure container/screen dimensions dynamically
+  // Pinned Scroll-Expanding Cinema Stage
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ['start start', 'end end'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 24, mass: 0.35 });
+  const cardScale = useTransform(smooth, [0, 0.85], [0.74, 1]);
+  const cardRadius = useTransform(smooth, [0, 0.85], [32, 0]);
+  const wordLeftX = useTransform(smooth, [0, 0.85], ['0%', '-42%']);
+  const wordRightX = useTransform(smooth, [0, 0.85], ['0%', '42%']);
+  const wordOpacity = useTransform(smooth, [0, 0.55], [1, 0]);
+  const badgeOpacity = useTransform(smooth, [0.45, 0.85], [0, 1]);
+
   useEffect(() => {
     const updateSize = () => {
       if (isFullscreen) {
-        setDimensions({
-          width: window.innerWidth,
-          height: window.innerHeight,
-        });
+        setDimensions({ width: window.innerWidth, height: window.innerHeight });
       } else if (containerRef.current) {
         setDimensions({
           width: containerRef.current.clientWidth,
@@ -31,17 +41,14 @@ export default function ShowroomVideo() {
         });
       }
     };
-
     updateSize();
     window.addEventListener('resize', updateSize);
     window.addEventListener('orientationchange', updateSize);
-
     let ro = null;
     if (containerRef.current) {
       ro = new ResizeObserver(updateSize);
       ro.observe(containerRef.current);
     }
-
     return () => {
       window.removeEventListener('resize', updateSize);
       window.removeEventListener('orientationchange', updateSize);
@@ -49,33 +56,28 @@ export default function ShowroomVideo() {
     };
   }, [isFullscreen]);
 
-  // 2. Body scroll lock when in fullscreen
   useEffect(() => {
-    if (isFullscreen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
+    if (!isFullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, [isFullscreen]);
 
-  // 3. YouTube IFrame API initialization for continuous non-stop playback
   useEffect(() => {
     let player = null;
-
     const initYT = () => {
       if (!window.YT || !window.YT.Player) return;
-
       try {
         player = new window.YT.Player('showroom-yt-iframe', {
           events: {
             onReady: (e) => {
               try {
                 const target = e?.target || player;
-                if (target && typeof target.playVideo === 'function') {
+                if (target?.playVideo) {
                   playerRef.current = target;
-                  if (typeof target.mute === 'function') target.mute();
+                  target.mute?.();
                   target.playVideo();
                 }
               } catch (_) {}
@@ -83,25 +85,10 @@ export default function ShowroomVideo() {
             onStateChange: (e) => {
               try {
                 const target = e?.target || playerRef.current || player;
-                // State 2 = PAUSED: auto-resume immediately so it plays continuously with ZERO pause icons
-                if (e?.data === 2) {
-                  if (target && typeof target.playVideo === 'function') {
-                    target.playVideo();
-                  } else if (iframeRef.current) {
-                    iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-                  }
-                }
-                // State 0 = ENDED: seek to 0 and loop immediately
+                if (e?.data === 2) target?.playVideo?.();
                 if (e?.data === 0) {
-                  if (target && typeof target.seekTo === 'function') {
-                    target.seekTo(0);
-                  }
-                  if (target && typeof target.playVideo === 'function') {
-                    target.playVideo();
-                  } else if (iframeRef.current) {
-                    iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"seekTo","args":[0, true]}', '*');
-                    iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-                  }
+                  target?.seekTo?.(0);
+                  target?.playVideo?.();
                 }
               } catch (_) {}
             },
@@ -110,15 +97,13 @@ export default function ShowroomVideo() {
       } catch (_) {}
     };
 
-    if (window.YT && window.YT.Player) {
-      initYT();
-    } else {
+    if (window.YT?.Player) initYT();
+    else {
       const prevCallback = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
-        if (prevCallback) prevCallback();
+        prevCallback?.();
         initYT();
       };
-
       if (!document.getElementById('yt-iframe-api')) {
         const tag = document.createElement('script');
         tag.id = 'yt-iframe-api';
@@ -127,527 +112,249 @@ export default function ShowroomVideo() {
         firstScript?.parentNode?.insertBefore(tag, firstScript);
       }
     }
-
     return () => {
-      if (player && typeof player.destroy === 'function') {
-        try { player.destroy(); } catch (_) {}
-      }
+      try {
+        player?.destroy?.();
+      } catch (_) {}
     };
   }, []);
 
-  // 4. Keep video playing when scrolled into view
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            if (playerRef.current && typeof playerRef.current.playVideo === 'function') {
-              playerRef.current.playVideo();
-            } else if (iframeRef.current) {
-              iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-            }
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  // 5. Audio sync: mute when another audio source is unmuted
   useEffect(() => {
     const handleOtherVideoUnmuted = (e) => {
       if (e.detail?.src !== 'showroom-video') {
         setIsMuted(true);
-        if (playerRef.current && typeof playerRef.current.mute === 'function') {
-          playerRef.current.mute();
-        } else if (iframeRef.current) {
-          iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"mute","args":""}', '*');
-        }
+        playerRef.current?.mute?.();
       }
     };
-
     window.addEventListener('video-unmuted', handleOtherVideoUnmuted);
-    return () => {
-      window.removeEventListener('video-unmuted', handleOtherVideoUnmuted);
-    };
+    return () => window.removeEventListener('video-unmuted', handleOtherVideoUnmuted);
   }, []);
 
-  // 6. Enter Fullscreen (Native API + CSS fallback for iOS Safari + Landscape Lock)
   const enterFullscreenMode = useCallback(async () => {
     const elem = containerRef.current;
     if (!elem) return;
-
     try {
-      if (elem.requestFullscreen) {
-        await elem.requestFullscreen();
-      } else if (elem.webkitRequestFullscreen) {
-        await elem.webkitRequestFullscreen();
-      } else if (elem.mozRequestFullScreen) {
-        await elem.mozRequestFullScreen();
-      } else if (elem.msRequestFullscreen) {
-        await elem.msRequestFullscreen();
-      }
-    } catch (_) {
-      // Graceful fallback for iOS Safari / restricted environments
-    }
-
+      await (elem.requestFullscreen?.() || elem.webkitRequestFullscreen?.());
+    } catch (_) {}
     setIsFullscreen(true);
     setShowControls(true);
-
-    // Auto-lock landscape on supported mobile browsers
     try {
-      if (screen.orientation && typeof screen.orientation.lock === 'function') {
-        await screen.orientation.lock('landscape');
-      }
+      await screen.orientation?.lock?.('landscape');
     } catch (_) {}
   }, []);
 
-  // 7. Exit Fullscreen
   const exitFullscreenMode = useCallback(async () => {
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen();
-        } else if (document.webkitExitFullscreen) {
-          await document.webkitExitFullscreen();
-        }
+        await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
       }
     } catch (_) {}
-
     setIsFullscreen(false);
     setIsRotated(false);
     setShowControls(true);
-
     try {
-      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-        screen.orientation.unlock();
-      }
+      screen.orientation?.unlock?.();
     } catch (_) {}
   }, []);
 
-  // 8. Native fullscreen change and escape key handlers
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isNativeFs = !!(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        document.mozFullScreenElement ||
-        document.msFullscreenElement
-      );
-      if (!isNativeFs && isFullscreen) {
+    const handleChange = () => {
+      const native = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!native && isFullscreen) {
         setIsFullscreen(false);
         setIsRotated(false);
-        try {
-          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-            screen.orientation.unlock();
-          }
-        } catch (_) {}
       }
     };
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isFullscreen) {
-        exitFullscreenMode();
-      }
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && isFullscreen) exitFullscreenMode();
     };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
-    window.addEventListener('keydown', handleKeyDown);
-
+    document.addEventListener('fullscreenchange', handleChange);
+    document.addEventListener('webkitfullscreenchange', handleChange);
+    window.addEventListener('keydown', onEsc);
     return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
-      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('fullscreenchange', handleChange);
+      document.removeEventListener('webkitfullscreenchange', handleChange);
+      window.removeEventListener('keydown', onEsc);
     };
   }, [isFullscreen, exitFullscreenMode]);
 
-  // 9. Auto-hide controls timer in fullscreen mode
   const resetControlsTimer = useCallback(() => {
-    if (controlsTimeoutRef.current) {
-      clearTimeout(controlsTimeoutRef.current);
-    }
+    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
     if (isFullscreen) {
-      controlsTimeoutRef.current = setTimeout(() => {
-        setShowControls(false);
-      }, 3500);
+      controlsTimeoutRef.current = setTimeout(() => setShowControls(false), 3500);
     }
   }, [isFullscreen]);
 
-  useEffect(() => {
-    if (isFullscreen) {
-      resetControlsTimer();
-    } else if (controlsTimeoutRef.current) {
-      clearTimeout(controlsTimeoutRef.current);
-    }
-    return () => {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-    };
-  }, [isFullscreen, resetControlsTimer]);
-
-  // Toggle Mute / Unmute
   const toggleMute = (e) => {
-    if (e) e.stopPropagation();
-
-    const newMutedState = !isMuted;
-    setIsMuted(newMutedState);
-
-    if (playerRef.current && typeof playerRef.current.mute === 'function') {
-      if (newMutedState) {
-        playerRef.current.mute();
-      } else {
+    e?.stopPropagation();
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (playerRef.current?.mute) {
+      if (nextMuted) playerRef.current.mute();
+      else {
         playerRef.current.unMute();
         window.dispatchEvent(new CustomEvent('video-unmuted', { detail: { src: 'showroom-video' } }));
       }
     } else if (iframeRef.current) {
-      if (newMutedState) {
-        iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"mute","args":""}', '*');
-      } else {
-        iframeRef.current.contentWindow?.postMessage('{"event":"command","func":"unMute","args":""}', '*');
+      iframeRef.current.contentWindow?.postMessage(
+        `{"event":"command","func":"${nextMuted ? 'mute' : 'unMute'}","args":""}`,
+        '*'
+      );
+      if (!nextMuted) {
         window.dispatchEvent(new CustomEvent('video-unmuted', { detail: { src: 'showroom-video' } }));
       }
     }
   };
 
-  // Toggle Fullscreen / Exit Fullscreen
   const toggleFullscreen = (e) => {
-    if (e) e.stopPropagation();
-    if (isFullscreen) {
-      exitFullscreenMode();
-    } else {
-      enterFullscreenMode();
-    }
+    e?.stopPropagation();
+    if (isFullscreen) exitFullscreenMode();
+    else enterFullscreenMode();
   };
 
-  // Toggle Landscape 90deg Flip (Ideal for mobile phones locked in portrait)
-  const toggleRotate = (e) => {
-    if (e) e.stopPropagation();
-    setIsRotated((prev) => !prev);
-    setShowControls(true);
-    resetControlsTimer();
-  };
-
-  // 8. Calculate dynamic dimensions
-  // INLINE: Subtle 1.25x - 1.35x cover scale to conceal YouTube top title & watermark.
-  // FULLSCREEN: Letterbox contain or rotated contain to show 100% of the showroom video with ZERO cropping!
   const getIframeStyle = useCallback(() => {
     const { width: W, height: H } = dimensions;
     const videoRatio = 16 / 9;
-
     if (!W || !H) {
-      return {
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: '100%',
-        height: '100%',
-        border: 'none',
-        pointerEvents: 'none',
-      };
+      return { position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: '100%', height: '100%', border: 'none', pointerEvents: 'none' };
     }
-
-    // ══ FULLSCREEN DISPLAY LOGIC ══
     if (isFullscreen) {
       const isPortrait = H > W;
-
-      // Case A: Mobile Portrait with 90° Landscape Flip Enabled
       if (isPortrait && isRotated) {
         let targetW = H;
         let targetH = Math.ceil(H / videoRatio);
-
-        if (targetH > W) {
-          targetH = W;
-          targetW = Math.ceil(W * videoRatio);
-        }
-
-        return {
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%) rotate(90deg)',
-          width: `${targetW}px`,
-          height: `${targetH}px`,
-          maxWidth: 'none',
-          maxHeight: 'none',
-          border: 'none',
-          pointerEvents: 'none',
-          transition: 'transform 0.3s ease, width 0.3s ease, height 0.3s ease',
-        };
+        if (targetH > W) { targetH = W; targetW = Math.ceil(W * videoRatio); }
+        return { position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(90deg)', width: `${targetW}px`, height: `${targetH}px`, maxWidth: 'none', maxHeight: 'none', border: 'none', pointerEvents: 'none' };
       }
-
-      // Case B: Mobile Portrait (Normal Vertical Orientation - Clean Letterbox Fit)
-      if (isPortrait) {
-        const targetW = W;
-        const targetH = Math.ceil(W / videoRatio);
-
-        return {
-          position: 'absolute',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: `${targetW}px`,
-          height: `${targetH}px`,
-          maxWidth: 'none',
-          maxHeight: 'none',
-          border: 'none',
-          pointerEvents: 'none',
-          transition: 'transform 0.3s ease, width 0.3s ease, height 0.3s ease',
-        };
-      }
-
-      // Case C: Landscape Mode (Desktop, Laptop, or Mobile Turned Sideways)
-      const containerRatio = W / H;
-      let targetW, targetH;
-
-      if (containerRatio >= videoRatio) {
-        targetH = H;
-        targetW = Math.ceil(H * videoRatio);
-      } else {
-        targetW = W;
-        targetH = Math.ceil(W / videoRatio);
-      }
-
-      return {
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: `${targetW}px`,
-        height: `${targetH}px`,
-        maxWidth: 'none',
-        maxHeight: 'none',
-        border: 'none',
-        pointerEvents: 'none',
-      };
+      const cr = W / H;
+      const targetW = cr >= videoRatio ? Math.ceil(H * videoRatio) : W;
+      const targetH = cr >= videoRatio ? H : Math.ceil(W / videoRatio);
+      return { position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: `${targetW}px`, height: `${targetH}px`, maxWidth: 'none', maxHeight: 'none', border: 'none', pointerEvents: 'none' };
     }
-
-    // ══ INLINE DISPLAY LOGIC ══
-    const containerRatio = W / H;
-    let baseW, baseH;
-    if (containerRatio > videoRatio) {
-      baseW = W;
-      baseH = W / videoRatio;
-    } else {
-      baseH = H;
-      baseW = H * videoRatio;
-    }
-
-    const scaleFactor = W < 640 ? 1.35 : 1.25;
-    const finalW = Math.ceil(baseW * scaleFactor);
-    const finalH = Math.ceil(baseH * scaleFactor);
-
-    return {
-      position: 'absolute',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      width: `${finalW}px`,
-      height: `${finalH}px`,
-      maxWidth: 'none',
-      maxHeight: 'none',
-      border: 'none',
-      pointerEvents: 'none',
-    };
+    const cr = W / H;
+    const baseW = cr > videoRatio ? W : H * videoRatio;
+    const baseH = cr > videoRatio ? W / videoRatio : H;
+    const scaleFactor = W < 640 ? 1.38 : 1.26;
+    return { position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width: `${Math.ceil(baseW * scaleFactor)}px`, height: `${Math.ceil(baseH * scaleFactor)}px`, maxWidth: 'none', maxHeight: 'none', border: 'none', pointerEvents: 'none' };
   }, [dimensions, isFullscreen, isRotated]);
 
   return (
-    <section className="py-12 md:pt-28 md:pb-6 relative overflow-hidden bg-white dark:bg-[#07070d] transition-colors duration-500">
-      {/* Ambient background showroom spotlight glows */}
-      <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[550px] h-[550px] bg-purple-600/10 dark:bg-purple-600/15 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[550px] h-[550px] bg-indigo-600/10 dark:bg-indigo-600/15 rounded-full blur-[140px] pointer-events-none" />
+    <section ref={stageRef} className="relative h-[185vh] md:h-[210vh] bg-[#08080a] text-[#f4f1ea]">
+      <div className="sticky top-0 h-[100svh] w-full flex items-center justify-center overflow-hidden">
+        {/* Background radial glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(50% 45% at 50% 50%, rgba(139,116,232,0.14), transparent 70%)',
+          }}
+        />
 
-      <div className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-8 md:mb-12">
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-500/30 shadow-sm transition-colors">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-600"></span>
-            </span>
-            <span className="text-purple-700 dark:text-purple-300 text-[11px] md:text-xs uppercase tracking-[0.18em] font-bold transition-colors">
-              Inside Our Showroom
-            </span>
-          </div>
+        {/* Giant parting background words — framed cleanly inside viewport with strong legibility */}
+        <motion.span
+          aria-hidden="true"
+          style={{ x: wordLeftX, opacity: wordOpacity }}
+          className="pointer-events-none absolute left-6 sm:left-12 md:left-16 top-[16%] md:top-[17%] text-[clamp(2.2rem,6.6vw,6.2rem)] font-bold tracking-[-0.045em] leading-none text-[#f4f1ea] drop-shadow-[0_6px_28px_rgba(0,0,0,0.92)] z-20 will-change-transform"
+        >
+          INSIDE
+        </motion.span>
+        <motion.span
+          aria-hidden="true"
+          style={{ x: wordRightX, opacity: wordOpacity }}
+          className="pointer-events-none absolute right-6 sm:right-12 md:right-16 bottom-[18%] md:bottom-[20%] font-editorial italic font-normal text-[clamp(2.5rem,7.2vw,6.8rem)] leading-none text-[#e9d5ff] drop-shadow-[0_6px_32px_rgba(0,0,0,0.95)] z-20 will-change-transform"
+        >
+          Showroom
+        </motion.span>
 
-          <h2 className="font-['Outfit'] font-bold text-[32px] sm:text-[42px] md:text-[48px] text-gray-950 dark:text-white leading-[1.15] mb-4 tracking-tight transition-colors">
-            Experience <span className="bg-gradient-to-r from-purple-600 via-pink-500 to-indigo-500 bg-clip-text text-transparent">Hariram Motors</span>
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300 text-[15px] sm:text-[17px] md:text-[18px] font-['Inter'] leading-relaxed max-w-2xl mx-auto transition-colors">
-            Step inside Surat&apos;s certified pre-owned showroom. Browse pristine luxury vehicles inspected with meticulous precision.
-          </p>
-        </div>
+        {/* Expanding Cinema Viewport */}
+        <motion.div
+          ref={containerRef}
+          data-cursor={isMuted ? 'SOUND' : 'SHOWROOM'}
+          style={isFullscreen ? undefined : { scale: cardScale, borderRadius: cardRadius }}
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-[99999] w-screen h-screen bg-black flex items-center justify-center overflow-hidden'
+              : 'relative z-10 w-full h-[60svh] sm:h-[78svh] md:h-[100svh] bg-black overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.75)] will-change-transform border border-white/10'
+          }
+        >
+          <iframe
+            id="showroom-yt-iframe"
+            ref={iframeRef}
+            style={getIframeStyle()}
+            src="https://www.youtube.com/embed/Y2ZcHOgOJN0?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=Y2ZcHOgOJN0&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0"
+            title="Hariram Motors Showroom Virtual Tour"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
 
-        {/* Video Player Card with Ambient Backlight */}
-        <div className="relative group max-w-6xl mx-auto">
-          {/* Multi-tone ambient backlight aura */}
-          <div className="absolute -inset-1.5 bg-gradient-to-r from-purple-600/30 via-pink-500/20 to-indigo-600/30 rounded-[34px] blur-2xl opacity-60 dark:opacity-75 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+          <div
+            onClick={() => {
+              if (isFullscreen) { setShowControls((p) => !p); resetControlsTimer(); }
+            }}
+            onMouseMove={() => {
+              if (isFullscreen) { setShowControls(true); resetControlsTimer(); }
+            }}
+            className="absolute inset-0 z-10 bg-transparent pointer-events-auto"
+          />
 
-          {/* Main Video Container (Adaptive: Normal aspect-video inline vs Fullscreen fixed overlay) */}
-          <motion.div
-            ref={containerRef}
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '0px' }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className={`overflow-hidden select-none transition-all duration-300 ${
-              isFullscreen
-                ? 'fixed inset-0 z-[99999] w-screen h-screen rounded-none border-none bg-black flex items-center justify-center'
-                : 'relative rounded-2xl sm:rounded-3xl shadow-2xl shadow-purple-950/20 dark:shadow-black/70 border border-gray-200/80 dark:border-white/15 bg-black w-full aspect-video'
+          {/* Subtle top/bottom vignette scrim for headline & control contrast */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-b from-black/45 via-transparent to-black/60"
+          />
+
+          {/* Reveals when expanded to fullscreen canvas */}
+          {!isFullscreen && (
+            <motion.div
+              style={{ opacity: badgeOpacity }}
+              className="pointer-events-none absolute bottom-6 left-5 sm:bottom-10 sm:left-10 z-20 flex items-center gap-3 rounded-full border border-white/15 bg-black/65 backdrop-blur-md px-4 py-2"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#a78bfa] animate-atelier-pulse" />
+              <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#f4f1ea]">
+                Hariram Motors · Live Floor Tour · Surat
+              </span>
+            </motion.div>
+          )}
+
+          {/* Controls — positioned bottom-right to stay clear of the fixed top navbar */}
+          <div
+            className={`absolute bottom-6 right-5 sm:bottom-10 sm:right-10 sm:pr-16 z-30 flex items-center gap-2 transition-opacity duration-300 ${
+              isFullscreen && !showControls ? 'opacity-0 pointer-events-none' : 'opacity-100'
             }`}
           >
-            {/* YouTube Iframe Layer */}
-            <div className="w-full h-full absolute inset-0 pointer-events-none overflow-hidden bg-black flex items-center justify-center">
-              <iframe
-                id="showroom-yt-iframe"
-                ref={iframeRef}
-                style={getIframeStyle()}
-                src="https://www.youtube.com/embed/Y2ZcHOgOJN0?enablejsapi=1&autoplay=1&mute=1&loop=1&playlist=Y2ZcHOgOJN0&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0"
-                title="Hariram Motors Showroom Virtual Tour"
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            </div>
-
-            {/* Interactive Touch Shield: tap anywhere to reveal/toggle controls in fullscreen */}
-            <div
-              onClick={() => {
-                if (isFullscreen) {
-                  setShowControls((prev) => !prev);
-                  resetControlsTimer();
-                }
-              }}
-              onMouseMove={() => {
-                if (isFullscreen) {
-                  setShowControls(true);
-                  resetControlsTimer();
-                }
-              }}
-              className="absolute inset-0 z-10 bg-transparent cursor-default pointer-events-auto"
-            />
-
-            {/* ══ FULLSCREEN TOP BAR CONTROLS ══ */}
-            {isFullscreen ? (
-              <div
-                className={`absolute top-0 inset-x-0 z-30 p-4 sm:p-6 bg-gradient-to-b from-black/90 via-black/50 to-transparent flex items-center justify-between transition-opacity duration-300 pointer-events-auto ${
-                  showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            {isFullscreen && dimensions.height > dimensions.width && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setIsRotated((p) => !p); }}
+                aria-label="Rotate video"
+                className={`h-11 w-11 rounded-full backdrop-blur-md flex items-center justify-center border cursor-pointer ${
+                  isRotated ? 'bg-[#7c3aed] border-[#a78bfa] text-white' : 'bg-black/65 border-white/20 text-white'
                 }`}
               >
-                {/* Left: Branding Badge */}
-                <div className="flex items-center gap-2 sm:gap-3 bg-black/60 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/20 shadow-lg">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-                  </span>
-                  <span className="text-white text-xs sm:text-sm font-semibold tracking-wide font-['Outfit']">
-                    Hariram Motors Showroom
-                  </span>
-                </div>
-
-                {/* Right: Actions */}
-                <div className="flex items-center gap-2 sm:gap-3">
-                  {/* Rotate / Flip Button (Available on Portrait mobile screens) */}
-                  {dimensions.height > dimensions.width && (
-                    <button
-                      onClick={toggleRotate}
-                      aria-label={isRotated ? 'Switch to portrait view' : 'Rotate to landscape'}
-                      title={isRotated ? 'Switch to portrait' : 'Rotate to landscape'}
-                      className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full backdrop-blur-md flex items-center justify-center border transition-all duration-300 shadow-xl ${
-                        isRotated
-                          ? 'bg-purple-600 hover:bg-purple-500 border-purple-300 text-white shadow-purple-600/50 scale-105'
-                          : 'bg-black/70 hover:bg-black/90 border-white/20 text-white'
-                      }`}
-                    >
-                      <RotateCw
-                        className={`w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 ${
-                          isRotated ? 'rotate-90 text-white' : 'text-white/90'
-                        }`}
-                      />
-                    </button>
-                  )}
-
-                  {/* Mute / Unmute Button */}
-                  <button
-                    onClick={toggleMute}
-                    aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-                    title={isMuted ? 'Unmute video' : 'Mute video'}
-                    className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full backdrop-blur-md flex items-center justify-center border transition-all duration-300 shadow-xl ${
-                      isMuted
-                        ? 'bg-black/70 hover:bg-black/90 border-white/20 text-white'
-                        : 'bg-purple-600 hover:bg-purple-500 border-purple-300 text-white shadow-purple-600/50'
-                    }`}
-                  >
-                    {isMuted ? (
-                      <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                    )}
-                  </button>
-
-                  {/* Close / Exit Fullscreen Button */}
-                  <button
-                    onClick={toggleFullscreen}
-                    aria-label="Exit Fullscreen"
-                    title="Exit Fullscreen"
-                    className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md flex items-center justify-center border border-white/30 text-white transition-all duration-300 shadow-xl active:scale-95"
-                  >
-                    <Minimize2 className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* ══ INLINE ESSENTIAL CONTROLS: MUTE / UNMUTE & FULLSCREEN ══ */
-              <div className="absolute top-3 right-3 sm:top-4 sm:right-4 md:top-6 md:right-6 z-20 flex items-center gap-2 sm:gap-2.5 md:gap-3 pointer-events-auto">
-                <button
-                  onClick={toggleMute}
-                  aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-                  title={isMuted ? 'Unmute video' : 'Mute video'}
-                  className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full backdrop-blur-md flex items-center justify-center border transition-all duration-300 shadow-xl ${
-                    isMuted
-                      ? 'bg-black/60 hover:bg-black/80 border-white/20 text-white'
-                      : 'bg-purple-600/90 hover:bg-purple-600 border-purple-400 text-white shadow-purple-600/40'
-                  }`}
-                >
-                  {isMuted ? (
-                    <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
-                  ) : (
-                    <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
-                  )}
-                </button>
-
-                <button
-                  onClick={toggleFullscreen}
-                  aria-label="Enter Fullscreen"
-                  title="Fullscreen"
-                  className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md flex items-center justify-center border border-white/20 text-white transition-all duration-300 shadow-xl active:scale-95"
-                >
-                  <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
-                </button>
-              </div>
+                <RotateCw className="h-4 w-4" />
+              </button>
             )}
-
-            {/* Hint pill for mobile portrait mode in fullscreen */}
-            {isFullscreen && dimensions.height > dimensions.width && !isRotated && showControls && (
-              <div className="absolute bottom-6 inset-x-0 z-30 flex justify-center pointer-events-none px-4">
-                <div className="bg-black/75 backdrop-blur-md text-white/90 text-[11px] sm:text-xs px-3.5 py-1.5 rounded-full border border-white/15 shadow-2xl flex items-center gap-2">
-                  <RotateCw className="w-3.5 h-3.5 text-purple-400 animate-spin" style={{ animationDuration: '4s' }} />
-                  <span>Tap rotate or turn phone for full landscape</span>
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </div>
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+              className={`h-11 w-11 rounded-full backdrop-blur-md flex items-center justify-center border transition-colors cursor-pointer ${
+                !isMuted ? 'bg-[#7c3aed] border-[#a78bfa] text-white' : 'bg-black/65 border-white/20 text-white hover:bg-black/90'
+              }`}
+            >
+              {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className="h-11 w-11 rounded-full bg-black/65 hover:bg-black/90 backdrop-blur-md flex items-center justify-center border border-white/20 text-white cursor-pointer"
+            >
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

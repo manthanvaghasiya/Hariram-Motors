@@ -18,8 +18,8 @@ export default function ClientTracker() {
       try {
         await api.post('/analytics/track', {});
         tracked.current = true;
-      } catch (err) {
-        console.error('Failed to track visit', err);
+      } catch {
+        // Silent analytics failure — never block or interrupt the showroom UI
       }
     };
 
