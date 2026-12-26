@@ -16,7 +16,7 @@ import {
   MessageCircle,
   MapPin,
 } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { useTheme } from '@/components/ThemeProvider';
 import CommandSearch from './CommandSearch';
 import { EASE_ATELIER } from '@/lib/animations';
 
