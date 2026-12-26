@@ -1,4 +1,4 @@
-import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono, Schibsted_Grotesk } from 'next/font/google';
 import './globals.css';
 import AppLayoutWrapper from '@/components/AppLayoutWrapper';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -32,6 +32,13 @@ const jetbrains = JetBrains_Mono({
   display: 'swap',
   preload: false,
   weight: ['400', '500', '600'],
+});
+
+const schibsted = Schibsted_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-sg',
+  display: 'swap',
+  preload: true,
 });
 
 export const viewport = {
@@ -150,7 +157,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${instrument.variable} ${jetbrains.variable}`}
+      className={`${jakarta.variable} ${instrument.variable} ${jetbrains.variable} ${schibsted.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -161,17 +168,6 @@ export default function RootLayout({ children }) {
         <link rel="dns-prefetch" href="https://haririamcars.onrender.com" />
         <link rel="preconnect" href="https://res.cloudinary.com" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.globalDeferredPrompt = null;
-              window.addEventListener('beforeinstallprompt', function(e) {
-                e.preventDefault();
-                window.globalDeferredPrompt = e;
-              });
-            `,
-          }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
@@ -11,25 +11,30 @@ import { EASE_ATELIER } from '@/lib/animations';
 export default function PwaInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showPrompt, setShowPrompt] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [installedOverride, setInstalledOverride] = useState(false);
   const pathname = usePathname();
+
+  const isIOS = useSyncExternalStore(
+    () => () => {},
+    () => /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase()),
+    () => false
+  );
+  const isStandaloneInit = useSyncExternalStore(
+    () => () => {},
+    () =>
+      Boolean(
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+          window.navigator.standalone === true
+      ),
+    () => false
+  );
+  const isInstalled = installedOverride || isStandaloneInit;
 
   useEffect(() => {
     try {
       if (sessionStorage.getItem('pwaPromptDismissed') === 'true') return;
     } catch (_) {}
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIosDevice = /iphone|ipad|ipod/.test(userAgent);
-    setIsIOS(isIosDevice);
-
-    const isStandalone =
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-      window.navigator.standalone === true;
-    if (isStandalone) {
-      setIsInstalled(true);
-      return;
-    }
+    if (isStandaloneInit) return;
 
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
@@ -43,16 +48,18 @@ export default function PwaInstallPrompt() {
       }
     };
 
-    if (window.globalDeferredPrompt) setDeferredPrompt(window.globalDeferredPrompt);
+    if (window.globalDeferredPrompt) {
+      queueMicrotask(() => setDeferredPrompt(window.globalDeferredPrompt));
+    }
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
     const handleAppInstalled = () => {
-      setIsInstalled(true);
+      setInstalledOverride(true);
       setShowPrompt(false);
       setDeferredPrompt(null);
       if (!localStorage.getItem('appInstalledTracked')) {
         localStorage.setItem('appInstalledTracked', 'true');
-        api.post('/analytics/app-install').catch(console.error);
+        api.post('/analytics/app-install').catch(() => {});
       }
     };
     window.addEventListener('appinstalled', handleAppInstalled);
@@ -61,7 +68,7 @@ export default function PwaInstallPrompt() {
       if (
         !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) &&
         window.navigator.standalone !== true &&
-        (isIosDevice || window.globalDeferredPrompt)
+        (isIOS || window.globalDeferredPrompt)
       ) {
         setShowPrompt(true);
       }
@@ -72,7 +79,7 @@ export default function PwaInstallPrompt() {
       window.removeEventListener('appinstalled', handleAppInstalled);
       clearTimeout(timer);
     };
-  }, []);
+  }, [isIOS, isStandaloneInit]);
 
   const handleDismiss = () => {
     setShowPrompt(false);
@@ -101,7 +108,7 @@ export default function PwaInstallPrompt() {
       setIsInstalled(true);
       if (!localStorage.getItem('appInstalledTracked')) {
         localStorage.setItem('appInstalledTracked', 'true');
-        api.post('/analytics/app-install').catch(console.error);
+        api.post('/analytics/app-install').catch(() => {});
       }
     } else {
       handleDismiss();

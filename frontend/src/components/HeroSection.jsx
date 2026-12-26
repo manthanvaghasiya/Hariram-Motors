@@ -2,436 +2,674 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   ChevronLeft,
   ChevronRight,
   ArrowUpRight,
+  Heart,
+  Calculator,
   Star,
   Pause,
   Play,
+  Fuel,
+  Gauge,
+  Calendar,
 } from 'lucide-react';
-import {
-  motion,
-  AnimatePresence,
-  useScroll,
-  useTransform,
-  useSpring,
-} from 'framer-motion';
 import { IconBrandWhatsapp } from '@tabler/icons-react';
-import MagneticButton from './kinetic/MagneticButton';
-import {
-  formatPrice,
-  formatKms,
-  extractImageUrl,
-  getOptimizedImage,
-  getCarInquiryLink,
-} from '@/lib/utils';
-import { EASE_ATELIER } from '@/lib/animations';
-
-// Studio background-removed transparent PNG/WebP cutouts for flagship showroom lineup
-const HERO_CUTOUTS = {
-  '6b23a11d34f037c567d8e943': '/hero-cutouts/6b23a11d34f037c567d8e943.webp', // Mercedes-Benz C250D
-  '6b2288bd34f037c567d8e2f3': '/hero-cutouts/6b2288bd34f037c567d8e2f3.webp', // Mahindra Scorpio-N
-  '6b11581b1276511365b53edc': '/hero-cutouts/6b11581b1276511365b53edc.webp', // Tata Harrier
-  '6b16c43cb5b2f72c7ce9a2b1': '/hero-cutouts/6b16c43cb5b2f72c7ce9a2b1.webp', // Kia Seltos
-  '6b28cba1b496f2aa44ef5ba1': '/hero-cutouts/6b28cba1b496f2aa44ef5ba1.webp', // Audi A4
-  '6b2a42abf1d814ba7926a852': '/hero-cutouts/6b2a42abf1d814ba7926a852.webp', // Mahindra XUV300
-};
-
-const CUTOUT_ORDER = Object.keys(HERO_CUTOUTS);
+import { toast } from 'sonner';
+import { HERO_SHOWROOM_ITEMS, START_INDEX, estimateMonthlyEmi } from '@/data/heroShowroom';
+import { formatPrice, formatKms, getWhatsAppLink } from '@/lib/utils';
+import './AeroHero.css';
 
 export default function HeroSection({ cars = [] }) {
-  // Prioritize the 6 diverse studio-cutout flagship vehicles first, then fall back to live stock
-  const slides = useMemo(() => {
-    const cutoutCars = CUTOUT_ORDER.map((id) => cars.find((c) => c?._id === id)).filter(Boolean);
-    if (cutoutCars.length >= 3) {
-      return cutoutCars.slice(0, 6);
-    }
-    const withImg = cars.filter((c) => c && c.images?.length > 0);
-    return (withImg.length > 0 ? withImg : cars).slice(0, 6);
+  // Merge live MongoDB prices/slugs/kms into our 12 transparent studio-cutout cars
+  const items = useMemo(() => {
+    const byId = new Map(cars.filter(Boolean).map((c) => [c._id, c]));
+    return HERO_SHOWROOM_ITEMS.map((item) => {
+      const live = byId.get(item._id);
+      if (!live) return item;
+      return {
+        ...item,
+        slug: live.slug || item.slug,
+        price: live.price || item.price,
+        year: live.registerYear || live.year || item.year,
+        fuelType: live.fuelType || item.fuelType,
+        transmission: live.transmission || item.transmission,
+        kms: live.kms || item.kms,
+      };
+    });
   }, [cars]);
 
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
+  // Refs for 60fps WAAPI & scroll-linked depth animation
+  const stageRef = useRef(null);
+  const wordmarkRef = useRef(null);
+  const turntableRef = useRef(null);
+  const shadowWideRef = useRef(null);
+  const shadowTightRef = useRef(null);
+  const lightSweepRef = useRef(null);
+  const carLayerRefs = useRef([]);
+
+  const indexRef = useRef(START_INDEX);
+  const busyRef = useRef(false);
+  const queuedRef = useRef(null);
+  const swapTokenRef = useRef(0);
+  const goToRef = useRef(null);
+  const reducedRef = useRef(false);
+  const pointerRef = useRef({ tx: 0, mx: 0 });
+  const scrollRef = useRef({ p: 0 });
+  const touchStartRef = useRef(null);
+
+  const [activeIdx, setActiveIdx] = useState(START_INDEX);
   const [isPaused, setIsPaused] = useState(false);
+  const [wishlist, setWishlist] = useState([]);
 
-  const sectionRef = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  });
-  const smooth = useSpring(scrollYProgress, { stiffness: 110, damping: 24, mass: 0.35 });
+  // Hydrate saved wishlist safely after mount
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('hariram_wishlist') || '[]');
+        if (Array.isArray(saved) && saved.length > 0) setWishlist(saved);
+      } catch {}
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
 
-  // Dual-axis scroll-split parallax: giant watermark glides RIGHT while floating cutout drives LEFT
-  const wordmarkX = useTransform(smooth, [0, 1], ['0%', '26%']);
-  const carX = useTransform(smooth, [0, 1], ['0%', '-20%']);
-  const carScale = useTransform(smooth, [0, 1], [1, 0.9]);
-  const fadeOut = useTransform(smooth, [0, 0.8], [1, 0.15]);
+  // Build giant split model wordmark letters inside overflow masks
+  const buildWordmark = useCallback((words, hiddenDown = false) => {
+    const wm = wordmarkRef.current;
+    if (!wm) return [];
+    wm.innerHTML = '';
+    const chars = [];
+    words.forEach((word, wi) => {
+      if (wi > 0) {
+        const gap = document.createElement('span');
+        gap.className = 'hm-wGap';
+        wm.appendChild(gap);
+      }
+      const mask = document.createElement('span');
+      mask.className = 'hm-wMask';
+      [...word].forEach((ch) => {
+        const span = document.createElement('span');
+        span.className = 'hm-ch';
+        span.textContent = ch;
+        if (hiddenDown) span.style.transform = 'translateY(105%)';
+        mask.appendChild(span);
+        chars.push(span);
+      });
+      wm.appendChild(mask);
+    });
+    return chars;
+  }, []);
 
-  const goNext = useCallback(() => {
-    if (slides.length < 2) return;
-    setDirection(1);
-    setIndex((prev) => (prev + 1) % slides.length);
-  }, [slides.length]);
+  // Diagonal 3D showroom transition: LEFT BACKGROUND → CENTER → RIGHT FRONTSIDE
+  const goTo = useCallback(
+    (nextIdx, { direction = 1, fromUser = false } = {}) => {
+      const len = items.length;
+      if (len === 0) return;
+      const target = ((nextIdx % len) + len) % len;
+      if (target === indexRef.current && !busyRef.current) return;
 
-  const goPrev = useCallback(() => {
-    if (slides.length < 2) return;
-    setDirection(-1);
-    setIndex((prev) => (prev - 1 + slides.length) % slides.length);
-  }, [slides.length]);
+      if (busyRef.current) {
+        queuedRef.current = { target, direction };
+        return;
+      }
 
-  const goTo = (nextIdx) => {
-    setDirection(nextIdx > index ? 1 : -1);
-    setIndex(nextIdx);
-  };
+      const prevIdx = indexRef.current;
+      const nextItem = items[target];
+      const instant = reducedRef.current;
+
+      busyRef.current = true;
+      indexRef.current = target;
+      setActiveIdx(target);
+      if (fromUser) {
+        // Keep auto-scroll running after a quick manual peek — just resets the 4s timer via activeIdx!
+      }
+
+      const oldLayer = carLayerRefs.current[prevIdx];
+      const newLayer = carLayerRefs.current[target];
+
+      if (instant) {
+        if (oldLayer) oldLayer.style.opacity = '0';
+        if (newLayer) {
+          newLayer.style.opacity = '1';
+          newLayer.style.transform = 'none';
+        }
+        buildWordmark(nextItem.words, false);
+        busyRef.current = false;
+        return;
+      }
+
+      if (direction >= 0) {
+        // Cinematic ramp-walk choreography (sequential — zero overlap):
+        // 1. Present car drives slowly forward to the RIGHT frontside and clears stage
+        if (oldLayer) {
+          oldLayer.getAnimations().forEach((a) => a.cancel());
+          oldLayer.animate(
+            [
+              { transform: 'translate3d(0%, 0%, 0px) scale(1)', opacity: 1 },
+              { transform: 'translate3d(18%, 3%, 40px) scale(1.06)', opacity: 0.92, offset: 0.45 },
+              { transform: 'translate3d(48%, 9%, 130px) scale(1.16)', opacity: 0 },
+            ],
+            { duration: 950, easing: 'cubic-bezier(0.42, 0, 0.72, 0.45)', fill: 'forwards' }
+          );
+        }
+
+        // 2. After the present car clears stage, next car glides slowly from LEFT background to center
+        if (newLayer) {
+          newLayer.getAnimations().forEach((a) => a.cancel());
+          newLayer.animate(
+            [
+              { transform: 'translate3d(-44%, -11%, -280px) scale(0.58)', opacity: 0 },
+              { transform: 'translate3d(-22%, -5%, -130px) scale(0.78)', opacity: 0.78, offset: 0.38 },
+              { transform: 'translate3d(-4%, -1%, -20px) scale(0.96)', opacity: 1, offset: 0.78 },
+              { transform: 'translate3d(0%, 0%, 0px) scale(1)', opacity: 1 },
+            ],
+            { duration: 1450, delay: 980, easing: 'cubic-bezier(0.18, 0.88, 0.28, 1)', fill: 'forwards' }
+          );
+        }
+      } else {
+        // Reverse ramp-walk (Prev): graceful slow exit to left-back, then previous enters from right-front
+        if (oldLayer) {
+          oldLayer.getAnimations().forEach((a) => a.cancel());
+          oldLayer.animate(
+            [
+              { transform: 'translate3d(0%, 0%, 0px) scale(1)', opacity: 1 },
+              { transform: 'translate3d(-44%, -11%, -260px) scale(0.58)', opacity: 0 },
+            ],
+            { duration: 900, easing: 'cubic-bezier(0.42, 0, 0.72, 0.45)', fill: 'forwards' }
+          );
+        }
+        if (newLayer) {
+          newLayer.getAnimations().forEach((a) => a.cancel());
+          newLayer.animate(
+            [
+              { transform: 'translate3d(46%, 8%, 120px) scale(1.16)', opacity: 0 },
+              { transform: 'translate3d(12%, 2%, 30px) scale(1.04)', opacity: 0.92, offset: 0.55 },
+              { transform: 'translate3d(0%, 0%, 0px) scale(1)', opacity: 1 },
+            ],
+            { duration: 1380, delay: 920, easing: 'cubic-bezier(0.18, 0.88, 0.28, 1)', fill: 'forwards' }
+          );
+        }
+      }
+
+      // Grounded shadow fades gracefully as stage clears, then re-forms slowly under arriving car
+      shadowWideRef.current?.animate(
+        [
+          { transform: 'translateX(-50%) scale(1, 1)', opacity: 1 },
+          { transform: 'translateX(-40%) scale(1.12, 0.95)', opacity: 0.14, offset: 0.36 },
+          { transform: 'translateX(-60%) scale(0.62, 0.68)', opacity: 0.18, offset: 0.50 },
+          { transform: 'translateX(-50%) scale(1, 1)', opacity: 1 },
+        ],
+        { duration: 2350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      shadowTightRef.current?.animate(
+        [
+          { transform: 'translateX(-50%) scale(1, 1)', opacity: 1 },
+          { transform: 'translateX(-40%) scale(0.9, 0.8)', opacity: 0.08, offset: 0.36 },
+          { transform: 'translateX(-60%) scale(0.55, 0.6)', opacity: 0.10, offset: 0.50 },
+          { transform: 'translateX(-50%) scale(1, 1)', opacity: 1 },
+        ],
+        { duration: 2350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+
+      // Slow diagonal studio light-bar sweep heralding the next car arriving onto the ramp
+      lightSweepRef.current?.animate(
+        [
+          { transform: 'translateX(-65%)', opacity: 0 },
+          { transform: 'translateX(0%)', opacity: 0.92, offset: 0.5 },
+          { transform: 'translateX(65%)', opacity: 0 },
+        ],
+        { duration: 1500, delay: 900, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+
+      // Per-letter masked wordmark swap synced cleanly with the ramp-walk reveal
+      const myToken = ++swapTokenRef.current;
+      const oldChars = Array.from(wordmarkRef.current?.querySelectorAll('.hm-ch') || []);
+      oldChars.forEach((ch, k) => {
+        ch.animate(
+          [{ transform: 'translateY(0%)' }, { transform: 'translateY(105%)' }],
+          { duration: 480, delay: k * 24, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' }
+        );
+      });
+
+      setTimeout(() => {
+        if (swapTokenRef.current !== myToken) return;
+        const newChars = buildWordmark(nextItem.words, true);
+        newChars.forEach((ch, k) => {
+          ch.animate(
+            [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
+            { duration: 920, delay: k * 36, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+          );
+        });
+      }, 980);
+
+      setTimeout(() => {
+        busyRef.current = false;
+        if (queuedRef.current) {
+          const next = queuedRef.current;
+          queuedRef.current = null;
+          goToRef.current?.(next.target, { direction: next.direction });
+        }
+      }, 2480);
+    },
+    [items, buildWordmark]
+  );
 
   useEffect(() => {
-    if (isPaused || slides.length < 2) return;
-    const timer = setInterval(goNext, 5200);
+    goToRef.current = goTo;
+  }, [goTo]);
+
+  // Initial mount: Mercedes-Benz C250D enters from LEFT BACKGROUND → RIGHT FRONTSIDE → CENTER
+  useEffect(() => {
+    reducedRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const startItem = items[START_INDEX];
+    if (!startItem) return;
+
+    const chars = buildWordmark(startItem.words, !reducedRef.current);
+    if (reducedRef.current) return;
+
+    chars.forEach((ch, k) => {
+      ch.animate(
+        [{ transform: 'translateY(105%)' }, { transform: 'translateY(0%)' }],
+        { duration: 920, delay: 90 + k * 34, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+      );
+      ch.style.transform = 'translateY(0%)';
+    });
+
+    const firstCar = carLayerRefs.current[START_INDEX];
+    firstCar?.animate(
+      [
+        { opacity: 0, transform: 'translate3d(-40%, -10%, -240px) scale(0.6)' },
+        { opacity: 1, transform: 'translate3d(-4%, -1%, -15px) scale(0.96)', offset: 0.78 },
+        { opacity: 1, transform: 'translate3d(0%, 0%, 0px) scale(1)' },
+      ],
+      { duration: 1550, delay: 200, easing: 'cubic-bezier(0.18, 0.88, 0.28, 1)', fill: 'backwards' }
+    );
+
+    lightSweepRef.current?.animate(
+      [
+        { transform: 'translateX(-65%)', opacity: 0 },
+        { transform: 'translateX(0%)', opacity: 0.9, offset: 0.5 },
+        { transform: 'translateX(65%)', opacity: 0 },
+      ],
+      { duration: 1200, delay: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    );
+  }, [items, buildWordmark]);
+
+  // Calm luxury ramp-walk auto-scroll every 4.8s (runs continuously, even on hover)
+  useEffect(() => {
+    if (isPaused || reducedRef.current) return;
+    const timer = setInterval(() => {
+      goToRef.current?.(indexRef.current + 1, { direction: 1, fromUser: false });
+    }, 4800);
     return () => clearInterval(timer);
-  }, [isPaused, slides.length, goNext, index]);
+  }, [isPaused, activeIdx]);
 
-  const active = slides[index] || slides[0];
-  if (!active) return null;
+  // Live scroll-linked diagonal depth parallax (as you scroll down, car drives from left-back → right-front!)
+  useEffect(() => {
+    if (reducedRef.current) return;
+    const isFine = window.matchMedia('(pointer: fine)').matches;
+    const stage = stageRef.current;
 
-  const year = active.registerYear || active.year || '2024';
-  const make = (active.make || 'HARIRAM').toUpperCase();
-  const model = (active.model || 'MOTORS').toUpperCase().split(' ').slice(0, 2).join(' ');
+    const onMove = (e) => {
+      if (!isFine || !stage) return;
+      const r = stage.getBoundingClientRect();
+      pointerRef.current.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    };
+    const onLeave = () => {
+      pointerRef.current.tx = 0;
+    };
+    const onScroll = () => {
+      const h = Math.max(1, window.innerHeight);
+      scrollRef.current.p = Math.max(0, Math.min(1, window.scrollY / h));
+    };
 
-  const cutoutSrc = HERO_CUTOUTS[active._id] || null;
-  const imgRaw = active.images?.[0] ? extractImageUrl(active.images[0]) : '/IMG_7914.JPEG';
-  const fallbackUrl = imgRaw.startsWith('/') ? imgRaw : getOptimizedImage(imgRaw, 1200, 82);
-  const waLink = getCarInquiryLink(active, process.env.NEXT_PUBLIC_WHATSAPP || '+919898558222');
-  const detailHref = active.isDemo ? '/catalog' : `/catalog/${active.slug}`;
+    stage?.addEventListener('pointermove', onMove, { passive: true });
+    stage?.addEventListener('pointerleave', onLeave);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    let rafId = 0;
+    const frame = () => {
+      const p = pointerRef.current;
+      p.mx += (p.tx - p.mx) * 0.065;
+      const sp = scrollRef.current.p; // 0 at top -> 1 after 1 viewport scroll
+
+      // Scrolling drives the hero car forward diagonally toward the right frontside!
+      const sX = sp * 110;
+      const sY = sp * 28;
+      const sScale = 1 + sp * 0.12;
+      const sRot = p.mx * 3.5 - sp * 4;
+
+      if (turntableRef.current) {
+        turntableRef.current.style.transform = `translate3d(${(p.mx * 6 + sX).toFixed(2)}px, ${sY.toFixed(2)}px, 0) scale(${sScale.toFixed(3)}) rotateY(${sRot.toFixed(2)}deg)`;
+      }
+      if (wordmarkRef.current) {
+        wordmarkRef.current.style.transform = `translate(-50%, -50%) translateX(${(-p.mx * 16 - sp * 90).toFixed(2)}px)`;
+      }
+      rafId = requestAnimationFrame(frame);
+    };
+    rafId = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      stage?.removeEventListener('pointermove', onMove);
+      stage?.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Keyboard navigation (← / → arrows when near top)
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey) return;
+      if (window.scrollY > window.innerHeight * 0.55) return;
+      if (e.key === 'ArrowRight') goTo(indexRef.current + 1, { direction: 1, fromUser: true });
+      else if (e.key === 'ArrowLeft') goTo(indexRef.current - 1, { direction: -1, fromUser: true });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [goTo]);
+
+  // Touch swipe on mobile
+  const handleTouchStart = (e) => {
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+  const handleTouchEnd = (e) => {
+    if (!touchStartRef.current) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartRef.current.x;
+    const dy = t.clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      goTo(indexRef.current + (dx < 0 ? 1 : -1), { direction: dx < 0 ? 1 : -1, fromUser: true });
+    }
+  };
+
+  const toggleWishlist = () => {
+    const car = items[indexRef.current];
+    if (!car) return;
+    setWishlist((prev) => {
+      const exists = prev.includes(car._id);
+      const next = exists ? prev.filter((id) => id !== car._id) : [...prev, car._id];
+      try {
+        localStorage.setItem('hariram_wishlist', JSON.stringify(next));
+      } catch {}
+      toast(exists ? `Removed ${car.make} ${car.model} from saved cars` : `Saved ${car.make} ${car.model} to your garage`);
+      return next;
+    });
+  };
+
+  const jumpToEmi = () => {
+    const car = items[indexRef.current];
+    if (car) {
+      window.dispatchEvent(new CustomEvent('select-emi-car', { detail: car._id }));
+    }
+    document.getElementById('emi-studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const len = items.length;
+  const active = items[activeIdx] || items[START_INDEX];
+  const prevItem = items[(activeIdx - 1 + len) % len];
+  const nextItem = items[(activeIdx + 1) % len];
+  const isSaved = wishlist.includes(active._id);
+  const emiEstimate = estimateMonthlyEmi(active.price);
+  const waUrl = getWhatsAppLink(
+    process.env.NEXT_PUBLIC_WHATSAPP || '+919898558222',
+    `Hi Hariram Motors! I would like to book a test drive for the ${active.year} ${active.make} ${active.model} (${formatPrice(active.price)}).`
+  );
 
   return (
     <section
-      ref={sectionRef}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowRight') goNext();
-        if (e.key === 'ArrowLeft') goPrev();
-      }}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      className="relative w-full min-h-[100svh] pt-24 md:pt-28 pb-10 flex flex-col justify-between bg-canvas text-ink overflow-hidden focus:outline-none"
+      ref={stageRef}
+      aria-label="Hariram Motors certified showroom showcase"
+      className="hm-stage"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      {/* Clean Architectural Studio Backdrop Glow (separates white & dark paint cleanly) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(60% 50% at 50% 52%, rgba(109,40,217,0.12), rgba(243,238,255,0.45) 45%, transparent 76%)',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-surface-elevated/90 via-surface-elevated/35 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none hidden dark:block absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(58% 48% at 50% 54%, rgba(167,139,250,0.22), transparent 72%)',
-        }}
-      />
+      {/* Architectural showroom lighting */}
+      <div aria-hidden="true" className="hm-ceilingStrip" />
+      <div aria-hidden="true" className="hm-floorHorizon" />
+      <div ref={lightSweepRef} aria-hidden="true" className="hm-lightSweep" />
 
-      {/* TOP META BAR */}
-      <motion.div
-        style={{ opacity: fadeOut }}
-        className="relative z-20 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-4 pt-2"
-      >
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-elevated/90 backdrop-blur-md px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-champagne">
-          <span className="h-1.5 w-1.5 rounded-full bg-champagne animate-atelier-pulse" />
-          Varachha · Surat · Showroom
-        </div>
+      {/* TOP ROW: Clean Editorial Headline (left) | Floating Glass Price & Spec Card (right) */}
+      <div className="hm-topRow">
+        <div className="hm-brandBlock">
+          <div className="hm-headlineAccent">
+            <h1 className="hm-heroTitle">
+              Gujarat&apos;s trusted{' '}
+              <span className="hm-heroTitleAccent">verified</span> car showroom.
+            </h1>
+            <p className="hm-heroSubtitle">
+              100-point inspected pre-owned cars, instant loans &amp; full RC transfer in Surat.
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-elevated/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-ink tabular-nums">
-            <Star className="h-3.5 w-3.5 fill-champagne text-champagne" />
-            <span>4.3</span>
-            <span className="text-ink-subtle font-mono text-[10px] uppercase tracking-wider">
-              Google
+          <div className="hm-proofCapsule" aria-label="Showroom trust highlights">
+            <span className="hm-proofCell">
+              <Star className="h-3.5 w-3.5 fill-[#6d28d9] text-[#6d28d9] dark:fill-[#a78bfa] dark:text-[#a78bfa]" />
+              <strong>4.3</strong>
+              <span className="hm-proofLabel">Google (60)</span>
+            </span>
+            <span className="hm-proofDivider" aria-hidden="true" />
+            <span className="hm-proofCell">
+              <strong>3,600+</strong>
+              <span className="hm-proofLabel">Families</span>
+            </span>
+            <span className="hm-proofDivider" aria-hidden="true" />
+            <span className="hm-proofCell">
+              <strong>150+</strong>
+              <span className="hm-proofLabel">Ready Cars</span>
             </span>
           </div>
-          {slides.length > 1 && (
+        </div>
+
+        <aside className="hm-vehicleCard" aria-label="Selected vehicle pricing and specs">
+          <div className="hm-vcTopLine" aria-hidden="true" />
+          <div className="hm-vcPriceRow">
+            <p className="hm-vcPrice">{formatPrice(active.price)}</p>
+            <button type="button" onClick={jumpToEmi} className="hm-vcEmiPill">
+              Est. {formatPrice(emiEstimate)}/mo
+            </button>
+          </div>
+          <div className="hm-vcGrid">
+            <div className="hm-vcStat">
+              <span className="hm-vcLabel">
+                <Fuel className="h-3 w-3" />
+                Powertrain
+              </span>
+              <span className="hm-vcValue">
+                {active.fuelType} · {String(active.transmission || '').replace(/Automatic/i, 'Auto')}
+              </span>
+            </div>
+            <div className="hm-vcStat">
+              <span className="hm-vcLabel">
+                <Gauge className="h-3 w-3" />
+                Driven
+              </span>
+              <span className="hm-vcValue">{formatKms(active.kms)}</span>
+            </div>
+            <div className="hm-vcStat">
+              <span className="hm-vcLabel">
+                <Calendar className="h-3 w-3" />
+                Model
+              </span>
+              <span className="hm-vcValue">
+                {active.year} · {active.bodyType}
+              </span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* CENTER 3-SLOT STAGE: [Small Prev Box]  [Hero Car]  [Small Next Box] */}
+      <div className="hm-centerStage">
+        <p className="hm-makeTag">
+          {active.make} · {active.year}
+        </p>
+
+        <div className="hm-threeSlot">
+          {/* Wrapper becomes 2-col row on mobile/tablet, display:contents on desktop */}
+          <div className="hm-sideCardsMobileRow">
+            {/* LEFT SMALL BOX — PREVIOUS CAR */}
             <button
               type="button"
-              onClick={() => setIsPaused((p) => !p)}
-              aria-label={isPaused ? 'Resume showroom slider' : 'Pause showroom slider'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-elevated text-ink-muted hover:text-champagne hover:border-champagne transition-colors cursor-pointer"
+              onClick={() => goTo(activeIdx - 1, { direction: -1, fromUser: true })}
+              aria-label={`Previous vehicle: ${prevItem.make} ${prevItem.model}`}
+              className="hm-sideCard hm-sideCardLeft"
             >
-              {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+              <div className="hm-sideHeader">
+                <span className="hm-sideArrowPill">
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </span>
+                <span>Prev</span>
+              </div>
+              <div className="hm-sideImgBox">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={prevItem.cutout} alt="" />
+              </div>
+              <div className="hm-sideInfo">
+                <p className="hm-sideName">{prevItem.model}</p>
+                <p className="hm-sidePrice">{formatPrice(prevItem.price)}</p>
+              </div>
             </button>
-          )}
-        </div>
-      </motion.div>
 
-      {/* CENTER STAGE — GIANT WATERMARK + FLOATING TRANSPARENT CAR CUTOUT */}
-      <div className="relative flex-1 flex flex-col items-center justify-center w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 my-2 sm:my-4">
-        {/* Make + Year Eyebrow */}
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={`make-${active._id}`}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease: EASE_ATELIER }}
-            className="relative z-20 font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-[0.38em] text-champagne mb-2 sm:mb-1"
-          >
-            {make} · {year}
-          </motion.p>
-        </AnimatePresence>
-
-        {/* FULL-BLEED STACK: Giant Wordmark behind floating transparent car */}
-        <div className="relative w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-4 lg:gap-6">
-          {/* Left Vertical Spec Rail (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-2 flex-col items-start gap-4 text-left relative z-20">
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
-                Fuel / Trans
-              </p>
-              <p className="text-sm font-semibold text-ink">
-                {active.fuelType || 'Petrol'} · {active.transmission || 'Manual'}
-              </p>
-            </div>
-            <div className="h-px w-10 bg-line-strong" />
-            <div className="space-y-1">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
-                Driven
-              </p>
-              <p className="text-sm font-semibold text-ink tabular-nums">
-                {active.kms ? formatKms(active.kms) : 'Verified'}
-              </p>
-            </div>
-            <div className="h-px w-10 bg-line-strong" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-champagne tabular-nums">
-              {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-            </span>
+            {/* RIGHT SMALL BOX — NEXT CAR */}
+            <button
+              type="button"
+              onClick={() => goTo(activeIdx + 1, { direction: 1, fromUser: true })}
+              aria-label={`Next vehicle: ${nextItem.make} ${nextItem.model}`}
+              className="hm-sideCard hm-sideCardRight"
+            >
+              <div className="hm-sideHeader">
+                <span>Next</span>
+                <span className="hm-sideArrowPill">
+                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </span>
+              </div>
+              <div className="hm-sideImgBox">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={nextItem.cutout} alt="" />
+              </div>
+              <div className="hm-sideInfo">
+                <p className="hm-sideName">{nextItem.model}</p>
+                <p className="hm-sidePrice">{formatPrice(nextItem.price)}</p>
+              </div>
+            </button>
           </div>
 
-          {/* Center Showroom Stage (Giant Wordmark + Transparent Floating Car) */}
-          <div className="lg:col-span-8 relative flex flex-col items-center justify-center min-h-[300px] sm:min-h-[420px] md:min-h-[460px]">
-            {/* GIANT WATERMARK MODEL WORDMARK (Drifts RIGHT on scroll!) */}
-            <motion.div
-              style={{ x: wordmarkX }}
-              aria-hidden="true"
-              className="pointer-events-none select-none absolute inset-x-0 top-[2%] sm:top-[0%] md:-top-[2%] flex items-start justify-center overflow-visible z-0 will-change-transform"
-            >
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={`wm-${active._id}`}
-                  initial={{ opacity: 0, x: direction > 0 ? 90 : -90 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: direction > 0 ? -90 : 90 }}
-                  transition={{ duration: 0.62, ease: EASE_ATELIER }}
-                  className="block text-center font-extrabold uppercase tracking-[-0.05em] leading-[0.82] text-[clamp(3.6rem,14vw,12rem)] text-ink/[0.08] dark:text-[#c4b5fd]/[0.14] whitespace-nowrap"
-                >
-                  {model}
-                </motion.span>
-              </AnimatePresence>
-            </motion.div>
+          {/* CENTER MASSIVE SHOWROOM STAGE */}
+          <div className="hm-stageBox">
+            <div ref={wordmarkRef} className="hm-wordmark" aria-hidden="true" />
+            <div ref={shadowWideRef} className="hm-floorShadowWide" aria-hidden="true" />
+            <div ref={shadowTightRef} className="hm-floorShadowTight" aria-hidden="true" />
 
-            {/* Studio Floor Horizon Ellipse (makes white & dark cars pop!) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 w-[84%] max-w-[680px] h-14 sm:h-16 rounded-[100%] bg-[#120e1c]/[0.16] dark:bg-black/65 blur-2xl z-0"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 w-[70%] max-w-[560px] h-5 sm:h-6 rounded-[100%] bg-[#4c1d95]/[0.28] dark:bg-[#a78bfa]/[0.22] blur-xl z-0"
-            />
-
-            {/* Floating Car Cutout (Glides LEFT on scroll!) */}
-            <motion.div
-              style={{ x: carX, scale: carScale }}
-              className="relative z-10 w-full max-w-[760px] aspect-[16/9] sm:aspect-[18/9] flex items-end justify-center pt-10 sm:pt-14 pb-3 sm:pb-5 will-change-transform"
-            >
-              <AnimatePresence mode="wait" custom={direction}>
-                <motion.div
-                  key={`car-${active._id}`}
-                  custom={direction}
-                  initial={{ opacity: 0, x: direction > 0 ? 120 : -120, scale: 0.96 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: direction > 0 ? -120 : 120, scale: 0.96 }}
-                  transition={{ duration: 0.58, ease: EASE_ATELIER }}
-                  className="relative w-full h-full flex items-end justify-center"
-                >
-                  <Link
-                    href={detailHref}
-                    data-cursor="VIEW"
-                    aria-label={`Inspect ${active.make} ${active.model} ${year}`}
-                    className="relative block w-full h-full group"
+            <div className="hm-carStage">
+              <div ref={turntableRef} className="hm-carTurntable">
+                {items.map((item, i) => (
+                  <div
+                    key={item._id}
+                    ref={(el) => {
+                      carLayerRefs.current[i] = el;
+                    }}
+                    className={`hm-carLayer ${i === START_INDEX ? 'hm-active' : ''}`}
                   >
-                    {cutoutSrc ? (
-                      <Image
-                        src={cutoutSrc}
-                        alt={`${active.make} ${active.model} ${year} — transparent studio view`}
-                        fill
-                        priority={index === 0}
-                        sizes="(max-width: 1024px) 96vw, 760px"
-                        className="object-contain object-bottom drop-shadow-[0_22px_26px_rgba(18,14,28,0.28)] dark:drop-shadow-[0_28px_36px_rgba(0,0,0,0.85)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    <Link
+                      href={`/catalog/${item.slug}`}
+                      data-cursor="VIEW"
+                      aria-label={`Inspect ${item.year} ${item.make} ${item.model}`}
+                      className="relative flex flex-col items-center justify-end w-full h-full"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.cutout}
+                        alt={`${item.year} ${item.make} ${item.model}`}
+                        className="hm-carImg"
+                        loading={i === START_INDEX ? 'eager' : 'lazy'}
+                        decoding="async"
                       />
-                    ) : (
-                      <div className="relative w-full h-full rounded-[2rem] overflow-hidden border border-line bg-surface-elevated shadow-2xl">
-                        <Image
-                          src={fallbackUrl}
-                          alt={`${active.make} ${active.model} ${year}`}
-                          fill
-                          priority={index === 0}
-                          unoptimized={!fallbackUrl.startsWith('/')}
-                          sizes="(max-width: 1024px) 96vw, 760px"
-                          className="object-cover object-[50%_88%]"
-                        />
-                      </div>
-                    )}
-                  </Link>
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-
-            {/* Left / Right Floating Studio Arrows */}
-            {slides.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  aria-label="Previous showcase vehicle"
-                  className="absolute -left-1 sm:left-0 top-1/2 -translate-y-1/2 z-30 inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-line-strong bg-canvas/90 hover:bg-[#6d28d9] hover:border-[#6d28d9] text-ink hover:text-[#ffffff] shadow-md backdrop-blur-md transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="h-5 w-5" strokeWidth={2.2} />
-                </button>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  aria-label="Next showcase vehicle"
-                  className="absolute -right-1 sm:right-0 top-1/2 -translate-y-1/2 z-30 inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-line-strong bg-canvas/90 hover:bg-[#6d28d9] hover:border-[#6d28d9] text-ink hover:text-[#ffffff] shadow-md backdrop-blur-md transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
-                </button>
-              </>
-            )}
+                      {/* Glossy Epoxy Showroom Floor Reflection */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.cutout}
+                        alt=""
+                        aria-hidden="true"
+                        className="hm-carReflect"
+                        loading={i === START_INDEX ? 'eager' : 'lazy'}
+                        decoding="async"
+                      />
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-
-          {/* Right Price Callout (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-2 flex-col items-end text-right gap-2 relative z-20">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-champagne-soft border border-champagne/25 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-champagne">
-              <span className="h-1.5 w-1.5 rounded-full bg-champagne" />
-              100-Pt Certified
-            </span>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle mt-2">
-              Showroom Price
-            </p>
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={`price-${active._id}`}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.38, ease: EASE_ATELIER }}
-                className="text-3xl xl:text-[34px] font-bold tracking-[-0.03em] text-champagne tabular-nums leading-none"
-              >
-                {formatPrice(active.price)}
-              </motion.p>
-            </AnimatePresence>
-            <p className="text-xs text-ink-muted">Transparent · Zero fees</p>
-          </div>
-        </div>
-
-        {/* Mobile Inline Price + Specs */}
-        <div className="lg:hidden mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center relative z-20">
-          <span className="text-2xl font-bold text-champagne tabular-nums">
-            {formatPrice(active.price)}
-          </span>
-          <span className="text-ink-subtle">·</span>
-          <span className="text-xs font-medium text-ink-muted">
-            {[active.fuelType, active.transmission, active.kms ? formatKms(active.kms) : null]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </div>
-
-        {/* CTAs */}
-        <div className="relative z-20 mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-3">
-          <MagneticButton>
-            <Link
-              href={detailHref}
-              data-cursor="OPEN"
-              className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full bg-champagne px-7 text-sm font-semibold text-champagne-ink hover:bg-champagne-hover transition-colors shadow-[0_12px_30px_-8px_rgba(109,40,217,0.45)]"
-            >
-              Inspect Vehicle
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </MagneticButton>
-          <MagneticButton>
-            <a
-              href={waLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-12 sm:h-13 items-center gap-2 rounded-full border border-line-strong bg-surface-elevated px-6 text-sm font-semibold text-ink hover:border-champagne hover:text-champagne transition-colors"
-            >
-              <IconBrandWhatsapp size={18} stroke={2} className="text-[#25D366]" />
-              Book on WhatsApp
-            </a>
-          </MagneticButton>
         </div>
       </div>
 
-      {/* BOTTOM SLIDE DOTS + JUMP LINKS */}
-      <div className="relative z-20 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <a
-          href="#fleet"
-          className="hidden sm:inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle hover:text-champagne transition-colors"
-        >
-          Browse Collection ↓
-        </a>
+      {/* CLEAN BOTTOM BLOCK: Tagline + Automotive CTAs + Minimal Auto-Play Bar */}
+      <div className="hm-bottomBlock">
+        <p className="hm-tagline">{active.tagline}</p>
 
-        {/* Pagination Dots with Live Auto-Play Progress Bar */}
-        <div className="flex items-center gap-2" role="tablist" aria-label="Featured vehicles">
-          {slides.map((s, i) => {
-            const isActive = i === index;
-            return (
-              <button
-                key={s._id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`View ${s.make} ${s.model}`}
-                onClick={() => goTo(i)}
-                className={`relative h-2 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
-                  isActive
-                    ? 'w-12 bg-champagne/25'
-                    : 'w-2 bg-line-strong hover:bg-champagne/60'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    key={`progress-${index}-${isPaused}`}
-                    initial={{ scaleX: isPaused ? 1 : 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={
-                      isPaused
-                        ? { duration: 0 }
-                        : { duration: 5.2, ease: 'linear' }
-                    }
-                    className="block h-full w-full origin-left rounded-full bg-champagne"
-                  />
-                )}
-              </button>
-            );
-          })}
+        <div className="hm-ctaRow">
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hm-btnPrimary"
+          >
+            <IconBrandWhatsapp size={18} stroke={2} />
+            <span>Book Test Drive</span>
+          </a>
+
+          <Link href={`/catalog/${active.slug}`} className="hm-btnSecondary">
+            <span>Inspect Vehicle</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+
+          <button type="button" onClick={jumpToEmi} className="hm-btnSecondary">
+            <Calculator className="h-4 w-4" />
+            <span>Calculate EMI</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleWishlist}
+            className="hm-btnIcon"
+            aria-label={isSaved ? 'Remove from saved garage' : 'Save vehicle to garage'}
+            aria-pressed={isSaved}
+            title={isSaved ? 'Saved' : 'Save car'}
+          >
+            <Heart
+              className={`h-4 w-4 transition-colors ${
+                isSaved ? 'fill-[#6d28d9] text-[#6d28d9] dark:fill-[#a78bfa] dark:text-[#a78bfa]' : ''
+              }`}
+            />
+            {wishlist.length > 0 && <span className="hm-wishCount">{wishlist.length}</span>}
+          </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-5 sm:pr-20 lg:pr-24 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-subtle">
-          <a href="#compare-race" className="hover:text-champagne transition-colors">
-            Compare Race
-          </a>
-          <a href="#emi-studio" className="hover:text-champagne transition-colors">
-            EMI Calc
-          </a>
+        <div className="hm-minimalProgress">
+          <span className="hm-minimalCounter">
+            {active.num} / {String(len).padStart(2, '0')}
+          </span>
+          <span className="hm-progressTrack" aria-hidden="true">
+            <span
+              key={`prog-${activeIdx}-${isPaused}`}
+              className={`hm-progressFill ${isPaused ? 'hm-pausedBar' : ''}`}
+            />
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsPaused((p) => !p)}
+            className="hm-miniPauseBtn"
+            aria-label={isPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+            title={isPaused ? 'Resume' : 'Pause'}
+          >
+            {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+          </button>
         </div>
       </div>
     </section>

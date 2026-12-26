@@ -8,7 +8,12 @@ export default function PushNotificationManager() {
   const [isSubscribed, setIsSubscribed] = useState(false);
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    if (
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    ) {
       return;
     }
 
@@ -37,7 +42,9 @@ export default function PushNotificationManager() {
           }
         }
       } catch (error) {
-        console.error('Error initializing push notifications:', error);
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('Push notifications unavailable:', error?.message || error);
+        }
       }
     };
 
@@ -54,7 +61,9 @@ export default function PushNotificationManager() {
         await api.post('/notifications/subscribe', subscription);
         setIsSubscribed(true);
       } catch (error) {
-        console.error('Failed to subscribe to push notifications:', error);
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('Push subscription skipped:', error?.message || error);
+        }
       }
     };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
@@ -18,6 +18,18 @@ export default function EmiStudioSection({ cars = [] }) {
   const [tenureMonths, setTenureMonths] = useState(60);
   const [downPercent, setDownPercent] = useState(20);
   const [interestRate, setInterestRate] = useState(10.5);
+
+  // Allow HeroSection "Calculate EMI" button to pre-select the active showcase car
+  useEffect(() => {
+    const onSelectCar = (e) => {
+      const targetId = e.detail;
+      if (targetId && selectableCars.some((c) => c._id === targetId)) {
+        setSelectedId(targetId);
+      }
+    };
+    window.addEventListener('select-emi-car', onSelectCar);
+    return () => window.removeEventListener('select-emi-car', onSelectCar);
+  }, [selectableCars]);
 
   const car = selectableCars.find((c) => c._id === selectedId) || selectableCars[0];
   const carPrice = Number(car?.price || 1000000);
